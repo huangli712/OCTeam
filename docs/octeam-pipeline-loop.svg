@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="864" viewBox="0 0 1600 864" role="img" aria-labelledby="octeam-pipeline-loop-title octeam-pipeline-loop-desc">
+    <title id="octeam-pipeline-loop-title">OCTeam Pipeline and Loop Modes</title>
+    <desc id="octeam-pipeline-loop-desc">A graphical left-right comparison of OCTeam's pipeline and loop orchestration modes.</desc>
+
+    <defs>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+        <symbol id="agent-icon" viewBox="0 0 48 48">
+            <line x1="24" y1="7" x2="24" y2="15"/>
+            <circle cx="24" cy="5" r="2.5"/>
+            <rect x="8" y="15" width="32" height="24" rx="8"/>
+            <line x1="18" y1="24" x2="18" y2="28"/>
+            <line x1="30" y1="24" x2="30" y2="28"/>
+            <path d="M18 33 H30"/>
+        </symbol>
+        <symbol id="icon-task" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="3"/>
+            <path d="M8 9 H16"/>
+            <path d="M8 13 H14"/>
+        </symbol>
+        <symbol id="icon-context" viewBox="0 0 24 24">
+            <path d="M12 4 L21 9 L12 14 L3 9 Z"/>
+            <path d="M3 13 L12 18 L21 13"/>
+        </symbol>
+        <symbol id="icon-result" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <path d="M8 12 L11 15 L16 9"/>
+        </symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24">
+            <path d="M4 20 L8 19 L19 8 L16 5 L5 16 Z"/>
+            <path d="M14 7 L17 10"/>
+        </symbol>
+        <symbol id="icon-review" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6"/>
+            <path d="M15.5 15.5 L21 21"/>
+        </symbol>
+        <symbol id="icon-decide" viewBox="0 0 24 24">
+            <path d="M6 4 V20"/>
+            <path d="M6 10 H14 L18 6"/>
+            <path d="M6 14 H14 L18 18"/>
+        </symbol>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1600" height="864" fill="#FFFFFF"/>
+
+    <!-- Left panel: Pipeline -->
+    <g id="panel-pipeline">
+        <rect x="72" y="72" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="102" y="136" font-size="30" font-weight="800" fill="#17212B">Pipeline <tspan class="zh">模式</tspan></text>
+        <text x="102" y="168" font-size="21" font-weight="600" fill="#1F55C7" class="zh">流水线执行</text>
+        <text x="102" y="206" font-size="20" fill="#4B5868" class="zh">阶段按顺序执行，上游输出传给下一阶段</text>
+
+        <!-- Stage 1 -->
+        <rect x="168" y="244" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="218" cy="292" r="26" fill="#EAF1FF"/>
+        <use href="#agent-icon" x="194" y="268" width="48" height="48" fill="none" stroke="#1F55C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="268" y="286" font-size="21" font-weight="700" fill="#17212B">Agent A</text>
+        <text x="268" y="316" font-size="19" fill="#64748B">Stage 1</text>
+        <rect x="464" y="260" width="200" height="64" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <use href="#icon-task" x="484" y="278" width="28" height="28" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="526" y="286" font-size="19" font-weight="700" fill="#1F55C7" class="zh">任务输入</text>
+        <text x="526" y="310" font-size="19" font-weight="500" fill="#1F55C7" class="zh">接收初始任务</text>
+
+        <!-- Arrow 1 -->
+        <line x1="428" y1="340" x2="428" y2="370" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,380 422,370 434,370" fill="#2F6FEB"/>
+        <text x="444" y="365" font-size="19" fill="#64748B" class="zh">输出传给下一阶段</text>
+
+        <!-- Stage 2 -->
+        <rect x="168" y="380" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="218" cy="428" r="26" fill="#EAF1FF"/>
+        <use href="#agent-icon" x="194" y="404" width="48" height="48" fill="none" stroke="#1F55C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="268" y="422" font-size="21" font-weight="700" fill="#17212B">Agent B</text>
+        <text x="268" y="452" font-size="19" fill="#64748B">Stage 2</text>
+        <rect x="464" y="396" width="200" height="64" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <use href="#icon-context" x="484" y="414" width="28" height="28" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="526" y="422" font-size="19" font-weight="700" fill="#1F55C7" class="zh">携带上下文</text>
+        <text x="526" y="446" font-size="19" font-weight="500" fill="#1F55C7" class="zh">拼接上游输出</text>
+
+        <!-- Arrow 2 -->
+        <line x1="428" y1="476" x2="428" y2="506" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,516 422,506 434,506" fill="#2F6FEB"/>
+
+        <!-- Stage 3 -->
+        <rect x="168" y="516" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="218" cy="564" r="26" fill="#EAF1FF"/>
+        <use href="#agent-icon" x="194" y="540" width="48" height="48" fill="none" stroke="#1F55C7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="268" y="558" font-size="21" font-weight="700" fill="#17212B">Agent C</text>
+        <text x="268" y="588" font-size="19" fill="#64748B">Stage 3</text>
+        <rect x="464" y="532" width="200" height="64" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <use href="#icon-result" x="484" y="550" width="28" height="28" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="526" y="558" font-size="19" font-weight="700" fill="#1F55C7" class="zh">产出结果</text>
+        <text x="526" y="582" font-size="19" font-weight="500" fill="#1F55C7" class="zh">输出最终结果</text>
+
+        <!-- Arrow 3 -->
+        <line x1="428" y1="612" x2="428" y2="630" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,640 422,630 434,630" fill="#2F6FEB"/>
+
+        <!-- Optional signoff -->
+        <rect x="278" y="640" width="300" height="48" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="428" y="671" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">Signoff（可选）</text>
+
+        <!-- Arrow 4 -->
+        <line x1="428" y1="688" x2="428" y2="698" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,708 422,698 434,698" fill="#2F6FEB"/>
+
+        <!-- Summary to master -->
+        <rect x="278" y="708" width="300" height="48" rx="12" fill="#EAF1FF" stroke="#2F6FEB" stroke-width="1.4"/>
+        <text x="428" y="739" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">汇总 → Master</text>
+    </g>
+
+    <!-- Right panel: Loop -->
+    <g id="panel-loop">
+        <rect x="816" y="72" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="846" y="136" font-size="30" font-weight="800" fill="#17212B">Loop <tspan class="zh">模式</tspan></text>
+        <text x="846" y="168" font-size="21" font-weight="600" fill="#087466" class="zh">循环迭代</text>
+        <text x="846" y="206" font-size="20" fill="#4B5868" class="zh">每轮执行并评审，决策未完成则反馈续轮</text>
+
+        <!-- Stage 1 -->
+        <rect x="912" y="244" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="962" cy="292" r="26" fill="#E4F5F1"/>
+        <use href="#agent-icon" x="938" y="268" width="48" height="48" fill="none" stroke="#087466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1012" y="286" font-size="21" font-weight="700" fill="#17212B">Agent A</text>
+        <text x="1012" y="316" font-size="19" fill="#64748B">Stage 1</text>
+        <rect x="1208" y="260" width="200" height="64" rx="12" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-edit" x="1228" y="278" width="28" height="28" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1270" y="286" font-size="19" font-weight="700" fill="#087466" class="zh">修改执行</text>
+        <text x="1270" y="310" font-size="19" font-weight="500" fill="#087466" class="zh">按反馈修改</text>
+
+        <!-- Arrow 1 -->
+        <line x1="1172" y1="340" x2="1172" y2="370" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1172,380 1166,370 1178,370" fill="#0E9384"/>
+
+        <!-- Stage 2 -->
+        <rect x="912" y="380" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="962" cy="428" r="26" fill="#E4F5F1"/>
+        <use href="#agent-icon" x="938" y="404" width="48" height="48" fill="none" stroke="#087466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1012" y="422" font-size="21" font-weight="700" fill="#17212B">Agent B</text>
+        <text x="1012" y="452" font-size="19" fill="#64748B">Stage 2</text>
+        <rect x="1208" y="396" width="200" height="64" rx="12" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-review" x="1228" y="414" width="28" height="28" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1270" y="422" font-size="19" font-weight="700" fill="#087466" class="zh">评审检查</text>
+        <text x="1270" y="446" font-size="19" font-weight="500" fill="#087466" class="zh">检查当前输出</text>
+
+        <!-- Arrow 2 -->
+        <line x1="1172" y1="476" x2="1172" y2="506" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1172,516 1166,506 1178,506" fill="#0E9384"/>
+
+        <!-- Decider -->
+        <rect x="912" y="516" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="962" cy="564" r="26" fill="#E4F5F1"/>
+        <use href="#agent-icon" x="938" y="540" width="48" height="48" fill="none" stroke="#087466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1012" y="558" font-size="21" font-weight="700" fill="#17212B">Agent C</text>
+        <text x="1012" y="588" font-size="19" fill="#64748B">Decider</text>
+        <rect x="1208" y="532" width="200" height="64" rx="12" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-decide" x="1228" y="550" width="28" height="28" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1270" y="558" font-size="19" font-weight="700" fill="#087466" class="zh">给出决策</text>
+        <text x="1270" y="582" font-size="19" font-weight="500" fill="#087466" class="zh">判定是否完成</text>
+
+        <!-- Decision arrow -->
+        <line x1="1172" y1="612" x2="1172" y2="624" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1172,634 1166,624 1178,624" fill="#0E9384"/>
+
+        <!-- Decision diamond -->
+        <polygon points="1172,634 1322,677 1172,720 1022,677" fill="#FFFFFF" stroke="#0E9384" stroke-width="1.5"/>
+        <text x="1172" y="672" text-anchor="middle" font-size="19" font-weight="700" fill="#087466" class="zh">决策结果？</text>
+        <text x="1172" y="698" text-anchor="middle" font-size="19" fill="#087466">done / continue</text>
+
+        <!-- Done branch -->
+        <line x1="1322" y1="677" x2="1338" y2="677" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1348,677 1338,671 1338,683" fill="#0E9384"/>
+        <rect x="1348" y="649" width="142" height="56" rx="14" fill="#E4F5F1" stroke="#0E9384" stroke-width="1.4"/>
+        <text x="1419" y="684" text-anchor="middle" font-size="19" font-weight="700" fill="#087466" class="zh">完成</text>
+
+        <!-- Feedback loop -->
+        <path d="M 1022 677 L 860 677 L 860 292 L 902 292" fill="none" stroke="#0E9384" stroke-width="2.2"/>
+        <polygon points="912,292 902,286 902,298" fill="#0E9384"/>
+        <text x="900" y="663" font-size="19" font-weight="600" fill="#087466" class="zh">反馈续轮</text>
+    </g>
+</svg>

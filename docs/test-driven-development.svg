@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1330" viewBox="0 0 1600 1330" role="img" aria-labelledby="tdd-title tdd-desc">
+    <title id="tdd-title">Test-Driven Development (TDD)</title>
+    <desc id="tdd-desc">A bilingual infographic explaining the three core TDD steps (red, green, refactor) and the common workflow from understanding behavior to verification.</desc>
+
+    <defs>
+        <radialGradient id="bgGlow" cx="92%" cy="3%" r="48%">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+            <stop offset="1" stop-color="#F6F4EF" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+        <clipPath id="clipCard1">
+            <rect x="72" y="330" width="468" height="562" rx="20"/>
+        </clipPath>
+        <clipPath id="clipCard2">
+            <rect x="566" y="330" width="468" height="562" rx="20"/>
+        </clipPath>
+        <clipPath id="clipCard3">
+            <rect x="1060" y="330" width="468" height="562" rx="20"/>
+        </clipPath>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1600" height="1330" fill="#FFFFFF"/>
+
+    <g id="content" transform="translate(0,-180)">
+
+    <!-- Section 01 heading -->
+    <g id="section-cycle-heading">
+        <rect x="72" y="252" width="42" height="30" rx="9" fill="#1E293B"/>
+        <text x="93" y="274" text-anchor="middle" font-size="19" font-weight="700" fill="#FFFFFF">01</text>
+        <text x="128" y="276" font-size="26" font-weight="600" fill="#5B6B7C" class="zh">TDD 核心三步</text>
+    </g>
+
+    <!-- Card 1: Red -->
+    <g id="step-red">
+        <rect x="72" y="330" width="468" height="562" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <rect x="101" y="358" width="108" height="34" rx="17" fill="#EAF1FF"/>
+        <circle cx="117" cy="375" r="3.5" fill="#2F6FEB"/>
+        <text x="128" y="382" font-size="19" font-weight="700" fill="#1F55C7">步骤 1</text>
+
+        <text x="101" y="450" font-size="30" font-weight="800" fill="#17212B">Red</text>
+        <text x="101" y="482" font-size="21" font-weight="600" fill="#1F55C7" class="zh">红灯：先写失败测试</text>
+
+        <text x="101" y="514" font-size="20" fill="#4B5868" class="zh">先写一个会失败的测试，明确期望行为；</text>
+        <text x="101" y="548" font-size="20" fill="#4B5868" class="zh">用可执行用例锁定目标与边界条件。</text>
+
+        <text x="101" y="630" font-size="30" font-weight="800" fill="#17212B" class="zh">核心产出</text>
+        <text x="101" y="660" font-size="19" font-weight="700" fill="#1F55C7">Failing Test / <tspan class="zh">失败测试</tspan></text>
+
+        <rect x="101" y="684" width="410" height="50" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="306" y="716" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">Test → Red</text>
+
+        <text x="101" y="808" font-size="30" font-weight="800" fill="#17212B" class="zh">关注要点</text>
+        <text x="101" y="844" font-size="19" fill="#1F55C7" class="zh">行为、边界与可复现性</text>
+
+    </g>
+
+    <!-- Card 2: Green -->
+    <g id="step-green">
+        <rect x="566" y="330" width="468" height="562" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <rect x="595" y="358" width="108" height="34" rx="17" fill="#E4F5F1"/>
+        <circle cx="611" cy="375" r="3.5" fill="#0E9384"/>
+        <text x="622" y="382" font-size="19" font-weight="700" fill="#087466">步骤 2</text>
+
+        <text x="595" y="450" font-size="30" font-weight="800" fill="#17212B">Green</text>
+        <text x="595" y="482" font-size="21" font-weight="600" fill="#087466" class="zh">绿灯：最小实现通过</text>
+
+        <text x="595" y="514" font-size="20" fill="#4B5868" class="zh">只写刚好让测试通过的代码，不提前</text>
+        <text x="595" y="548" font-size="20" fill="#4B5868" class="zh">设计额外功能，快速获得反馈。</text>
+
+        <text x="595" y="630" font-size="30" font-weight="800" fill="#17212B" class="zh">核心产出</text>
+        <text x="595" y="660" font-size="19" font-weight="700" fill="#087466">Passing Test / <tspan class="zh">通过测试</tspan></text>
+
+        <rect x="595" y="684" width="410" height="50" rx="12" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <text x="800" y="716" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">Code → Green</text>
+
+        <text x="595" y="808" font-size="30" font-weight="800" fill="#17212B" class="zh">关注要点</text>
+        <text x="595" y="844" font-size="19" fill="#087466" class="zh">最小实现、快速反馈</text>
+
+    </g>
+
+    <!-- Card 3: Refactor -->
+    <g id="step-refactor">
+        <rect x="1060" y="330" width="468" height="562" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <rect x="1089" y="358" width="108" height="34" rx="17" fill="#FDF1E2"/>
+        <circle cx="1105" cy="375" r="3.5" fill="#D97706"/>
+        <text x="1116" y="382" font-size="19" font-weight="700" fill="#A8570A">步骤 3</text>
+
+        <text x="1089" y="450" font-size="30" font-weight="800" fill="#17212B">Refactor</text>
+        <text x="1089" y="482" font-size="21" font-weight="600" fill="#A8570A" class="zh">重构：保持测试全绿</text>
+
+        <text x="1089" y="514" font-size="20" fill="#4B5868" class="zh">在测试保护下消除重复、改善命名与结构，</text>
+        <text x="1089" y="548" font-size="20" fill="#4B5868" class="zh">让代码保持整洁，同时测试持续为绿。</text>
+
+        <text x="1089" y="630" font-size="30" font-weight="800" fill="#17212B" class="zh">核心产出</text>
+        <text x="1089" y="660" font-size="19" font-weight="700" fill="#A8570A">Clean Code / <tspan class="zh">整洁代码</tspan></text>
+
+        <rect x="1089" y="684" width="410" height="50" rx="12" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1294" y="716" text-anchor="middle" font-size="19" font-weight="700" fill="#A8570A">Green → Refactor</text>
+
+        <text x="1089" y="808" font-size="30" font-weight="800" fill="#17212B" class="zh">关注要点</text>
+        <text x="1089" y="844" font-size="19" fill="#A8570A" class="zh">消除重复、设计质量</text>
+
+    </g>
+
+    <g id="below-cards">
+
+    <!-- Section 02 heading -->
+    <g id="section-workflow-heading">
+        <rect x="72" y="948" width="42" height="30" rx="9" fill="#1E293B"/>
+        <text x="93" y="970" text-anchor="middle" font-size="19" font-weight="700" fill="#FFFFFF">02</text>
+        <text x="128" y="972" font-size="26" font-weight="600" fill="#5B6B7C" class="zh">常见工作流</text>
+    </g>
+
+    <!-- Discipline strip -->
+    <g id="discipline" transform="translate(0,24)">
+        <rect x="72" y="998" width="1456" height="58" rx="14" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <rect x="96" y="1016" width="4" height="22" rx="2" fill="#0E9384"/>
+        <text x="112" y="1034" font-size="19" font-weight="800" letter-spacing="1" fill="#087466" class="zh">测试纪律</text>
+        <text x="220" y="1034" font-size="19" font-weight="500" fill="#4B5868" class="zh">先写测试 · 最小实现 · 持续重构，贯穿每个循环</text>
+    </g>
+
+    <!-- Guardrail connectors -->
+    <g stroke="#0E9384" stroke-width="1.6" stroke-dasharray="4 4" fill="none" transform="translate(0,24)">
+        <line x1="429.5" y1="1062" x2="429.5" y2="1108"/>
+        <line x1="676.5" y1="1062" x2="676.5" y2="1108"/>
+        <line x1="1417.5" y1="1062" x2="1417.5" y2="1108"/>
+    </g>
+    <g fill="#0E9384" transform="translate(0,24)">
+        <polygon points="429.5,1116 423.5,1106 435.5,1106"/>
+        <polygon points="676.5,1116 670.5,1106 682.5,1106"/>
+        <polygon points="1417.5,1116 1411.5,1106 1423.5,1106"/>
+    </g>
+
+    <!-- Workflow stages -->
+    <g id="workflow" transform="translate(0,48)">
+        <g id="stage-understand">
+            <rect x="72" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="108" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="108" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">01</text>
+            <text x="92" y="1166" font-size="21" font-weight="800" fill="#17212B">Understand</text>
+            <text x="92" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">理解行为</text>
+            <text x="92" y="1248" font-size="19" fill="#64748B" class="zh">明确要交付的行为</text>
+            <text x="92" y="1278" font-size="19" fill="#64748B" class="zh">列出边界与验收例子</text>
+        </g>
+
+        <g id="stage-write-test">
+            <rect x="319" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="355" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="355" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">02</text>
+            <text x="339" y="1166" font-size="21" font-weight="800" fill="#17212B">Write Test</text>
+            <text x="339" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">编写测试</text>
+            <text x="339" y="1248" font-size="19" fill="#64748B" class="zh">先写一个会失败的测试</text>
+            <text x="339" y="1278" font-size="19" fill="#64748B" class="zh">一次只覆盖一个行为</text>
+        </g>
+
+        <g id="stage-red">
+            <rect x="566" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="602" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="602" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">03</text>
+            <text x="586" y="1166" font-size="21" font-weight="800" fill="#17212B">Red</text>
+            <text x="586" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">确认失败</text>
+            <text x="586" y="1248" font-size="19" fill="#64748B" class="zh">运行测试并确认红灯</text>
+            <text x="586" y="1278" font-size="19" fill="#64748B" class="zh">确保失败原因符合预期</text>
+        </g>
+
+        <g id="stage-green">
+            <rect x="813" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="849" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="849" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">04</text>
+            <text x="833" y="1166" font-size="21" font-weight="800" fill="#17212B">Green</text>
+            <text x="833" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">最小实现</text>
+            <text x="833" y="1248" font-size="19" fill="#64748B" class="zh">写刚好通过测试的代码</text>
+            <text x="833" y="1278" font-size="19" fill="#64748B" class="zh">暂不添加多余设计</text>
+        </g>
+
+        <g id="stage-refactor">
+            <rect x="1060" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1096" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="1096" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">05</text>
+            <text x="1080" y="1166" font-size="21" font-weight="800" fill="#17212B">Refactor</text>
+            <text x="1080" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">重构整理</text>
+            <text x="1080" y="1248" font-size="19" fill="#64748B" class="zh">消除重复并改善命名</text>
+            <text x="1080" y="1278" font-size="19" fill="#64748B" class="zh">保持测试始终通过</text>
+        </g>
+
+        <g id="stage-verify">
+            <rect x="1307" y="1094" width="221" height="204" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1343" cy="1123" r="15" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <text x="1343" y="1130" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">06</text>
+            <text x="1327" y="1166" font-size="21" font-weight="800" fill="#17212B">Verify</text>
+            <text x="1327" y="1196" font-size="19" font-weight="600" fill="#475569" class="zh">回归验证</text>
+            <text x="1327" y="1248" font-size="19" fill="#64748B" class="zh">运行完整测试套件</text>
+            <text x="1327" y="1278" font-size="19" fill="#64748B" class="zh">再进入下一个红绿循环</text>
+        </g>
+    </g>
+
+    <!-- Stage arrows -->
+    <g transform="translate(0,48)">
+        <line x1="298" y1="1196" x2="307" y2="1196" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="315,1196 305,1190 305,1202" fill="#0E9384"/>
+        <line x1="545" y1="1196" x2="554" y2="1196" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="562,1196 552,1190 552,1202" fill="#0E9384"/>
+        <line x1="792" y1="1196" x2="801" y2="1196" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="809,1196 799,1190 799,1202" fill="#0E9384"/>
+        <line x1="1039" y1="1196" x2="1048" y2="1196" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1056,1196 1046,1190 1046,1202" fill="#0E9384"/>
+        <line x1="1286" y1="1196" x2="1295" y2="1196" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1303,1196 1293,1190 1293,1202" fill="#0E9384"/>
+    </g>
+
+    <!-- Feedback loop -->
+    <g id="feedback-loop" transform="translate(0,24)">
+        <path d="M 1417.5 1322 L 1417.5 1388 Q 1417.5 1398 1407.5 1398 L 439.5 1398 Q 429.5 1398 429.5 1388 L 429.5 1338" fill="none" stroke="#0E9384" stroke-width="2.2"/>
+        <polygon points="429.5,1324 422.5,1338 436.5,1338" fill="#0E9384"/>
+        <rect x="793.5" y="1381" width="260" height="34" rx="17" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <text x="923.5" y="1405" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">反馈：驱动下一轮循环</text>
+    </g>
+    </g>
+    </g>
+</svg>

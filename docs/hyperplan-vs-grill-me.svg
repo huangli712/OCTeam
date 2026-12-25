@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="1064" viewBox="0 0 1880 1064" role="img" aria-labelledby="skills-title skills-desc">
+    <title id="skills-title">Hyperplan vs Grill-me Skills</title>
+    <desc id="skills-desc">A side-by-side comparison of the Hyperplan adversarial multi-agent planning skill and the Grill-me plan-interview skill.</desc>
+
+    <defs>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1880" height="1064" fill="#FFFFFF"/>
+
+    <!-- Left panel: Hyperplan -->
+    <g id="panel-hyperplan">
+        <rect x="72" y="72" width="856" height="920" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="112" y="136" font-size="30" font-weight="800" fill="#17212B">Hyperplan</text>
+        <text x="112" y="170" font-size="21" font-weight="600" fill="#1F55C7" class="zh">多智能体对抗式规划</text>
+        <text x="112" y="206" font-size="20" fill="#4B5868" class="zh">五个敌对成员交叉质询，再由规划代理产出计划</text>
+        <rect x="784" y="112" width="104" height="34" rx="17" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="836" y="135" text-anchor="middle" font-size="19" font-weight="600" fill="#1F55C7" class="zh">多智能体</text>
+
+        <!-- Step 1 -->
+        <rect x="112" y="240" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="282" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="289" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">1</text>
+        <text x="184" y="276" font-size="20" font-weight="800" fill="#17212B" class="zh">捕获请求</text>
+        <text x="184" y="306" font-size="19" fill="#4B5868" class="zh">确认规划目标、约束与可交付范围</text>
+
+        <!-- Step 2 -->
+        <rect x="112" y="334" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="376" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="383" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">2</text>
+        <text x="184" y="370" font-size="20" font-weight="800" fill="#17212B" class="zh">组建敌对团队</text>
+        <text x="184" y="400" font-size="19" fill="#4B5868" class="zh">5 名多类别成员入队，准备交叉质询</text>
+
+        <!-- Step 3 -->
+        <rect x="112" y="428" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="470" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="477" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">3</text>
+        <text x="184" y="464" font-size="20" font-weight="800" fill="#17212B" class="zh">独立分析 · 第一轮</text>
+        <text x="184" y="494" font-size="19" fill="#4B5868" class="zh">每名成员独立输出发现、方案与风险</text>
+
+        <!-- Step 4 -->
+        <rect x="112" y="522" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="564" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="571" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">4</text>
+        <text x="184" y="558" font-size="20" font-weight="800" fill="#17212B" class="zh">交叉攻击 · 第二轮</text>
+        <text x="184" y="588" font-size="19" fill="#4B5868" class="zh">每人逐条攻击其余四人的发现与盲点</text>
+
+        <!-- Step 5 -->
+        <rect x="112" y="616" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="658" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="665" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">5</text>
+        <text x="184" y="652" font-size="20" font-weight="800" fill="#17212B" class="zh">辩护收敛 · 第三轮</text>
+        <text x="184" y="682" font-size="19" fill="#4B5868" class="zh">辩护、修正或让步；主控提炼可辩护洞见</text>
+
+        <!-- Step 6 -->
+        <rect x="112" y="710" width="776" height="84" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <circle cx="148" cy="752" r="18" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="148" y="759" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">6</text>
+        <text x="184" y="746" font-size="20" font-weight="800" fill="#17212B" class="zh">交接规划</text>
+        <text x="184" y="776" font-size="19" fill="#4B5868" class="zh">洞见包交给规划代理排期、并行与验收门</text>
+
+        <!-- Output -->
+        <rect x="112" y="814" width="776" height="122" rx="16" fill="#EAF1FF" stroke="#2F6FEB" stroke-width="1.4"/>
+        <text x="136" y="846" font-size="20" font-weight="800" fill="#1F55C7" class="zh">产出：规划代理生成的结构化计划</text>
+        <text x="136" y="878" font-size="19" fill="#4B5868" class="zh">主控只交付洞见包（不写计划）→ 规划代理负责排序 / 并行 / 验证门</text>
+        <text x="136" y="910" font-size="19" fill="#4B5868" class="zh">最终计划附来源说明原样输出，随后清理敌对团队</text>
+    </g>
+
+    <!-- Right panel: Grill-me -->
+    <g id="panel-grill-me">
+        <rect x="952" y="72" width="856" height="920" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="992" y="136" font-size="30" font-weight="800" fill="#17212B">Grill-me</text>
+        <text x="992" y="170" font-size="21" font-weight="600" fill="#A8570A" class="zh">把计划问到没有盲区</text>
+        <text x="992" y="206" font-size="20" fill="#4B5868" class="zh">用决策树式追问，压力测试一个计划或设计</text>
+        <rect x="1664" y="112" width="104" height="34" rx="17" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1716" y="135" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">手动触发</text>
+
+        <!-- Entry point and engine -->
+        <rect x="992" y="240" width="286" height="84" rx="14" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1012" y="276" font-size="20" font-weight="800" fill="#A8570A">/grill-me</text>
+        <text x="1012" y="304" font-size="19" fill="#4B5868" class="zh">手动入口 · 仅用户触发</text>
+
+        <line x1="1288" y1="282" x2="1338" y2="282" stroke="#D97706" stroke-width="2.2"/>
+        <polygon points="1348,282 1338,276 1338,288" fill="#D97706"/>
+
+        <rect x="1358" y="240" width="410" height="84" rx="14" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1378" y="276" font-size="20" font-weight="800" fill="#A8570A">/grilling</text>
+        <text x="1378" y="304" font-size="19" fill="#4B5868" class="zh">追问引擎 · 决策树 + 轮次提问</text>
+
+        <!-- Step 1 -->
+        <rect x="992" y="340" width="776" height="106" rx="16" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <circle cx="1028" cy="393" r="20" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1028" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#A8570A">1</text>
+        <text x="1064" y="382" font-size="20" font-weight="800" fill="#17212B" class="zh">建决策树</text>
+        <text x="1064" y="416" font-size="19" fill="#4B5868" class="zh">把计划拆成决策树；每个选择引出后续依赖</text>
+
+        <!-- Step 2 -->
+        <rect x="992" y="460" width="776" height="106" rx="16" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <circle cx="1028" cy="513" r="20" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1028" y="520" text-anchor="middle" font-size="20" font-weight="700" fill="#A8570A">2</text>
+        <text x="1064" y="502" font-size="20" font-weight="800" fill="#17212B" class="zh">分批提问</text>
+        <text x="1064" y="536" font-size="19" fill="#4B5868" class="zh">每轮发完前置已定的问题；编号并附推荐答案（答“是”即接受）</text>
+
+        <!-- Step 3 -->
+        <rect x="992" y="580" width="776" height="106" rx="16" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <circle cx="1028" cy="633" r="20" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1028" y="640" text-anchor="middle" font-size="20" font-weight="700" fill="#A8570A">3</text>
+        <text x="1064" y="622" font-size="20" font-weight="800" fill="#17212B" class="zh">事实与决策分离</text>
+        <text x="1064" y="656" font-size="19" fill="#4B5868" class="zh">能查的事实交给子代理；真正的决策留给你回答</text>
+
+        <!-- Step 4 -->
+        <rect x="992" y="700" width="776" height="106" rx="16" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <circle cx="1028" cy="753" r="20" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="1028" y="760" text-anchor="middle" font-size="20" font-weight="700" fill="#A8570A">4</text>
+        <text x="1064" y="742" font-size="20" font-weight="800" fill="#17212B" class="zh">共识确认</text>
+        <text x="1064" y="776" font-size="19" fill="#4B5868" class="zh">所有分支闭环、无隐藏假设；你确认后才结束</text>
+
+        <!-- Output -->
+        <rect x="992" y="824" width="776" height="112" rx="16" fill="#FDF1E2" stroke="#D97706" stroke-width="1.4"/>
+        <text x="1016" y="856" font-size="20" font-weight="800" fill="#A8570A" class="zh">产出：对齐后的共享理解</text>
+        <text x="1016" y="888" font-size="19" fill="#4B5868" class="zh">不写文件、不保存状态；所有决策在你确认后闭环</text>
+        <text x="1016" y="916" font-size="19" fill="#4B5868" class="zh">仓库内场景：改用 grill-with-docs，沉淀术语表与 ADR</text>
+    </g>
+</svg>

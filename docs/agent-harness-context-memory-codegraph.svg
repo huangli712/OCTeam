@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="1064" viewBox="0 0 1880 1064" role="img" aria-labelledby="ah-title ah-desc">
+    <title id="ah-title">Agent Harness: Context, Memory, and Codegraph</title>
+    <desc id="ah-desc">An architecture diagram of an agent harness showing context window management, layered memory management, and the codegraph knowledge graph.</desc>
+
+    <defs>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+        <symbol id="icon-chat" viewBox="0 0 24 24">
+            <path d="M4 5 H20 V16 H11 L6 20 V16 H4 Z"/>
+            <path d="M8 9 H16"/>
+            <path d="M8 12 H13"/>
+        </symbol>
+        <symbol id="icon-project" viewBox="0 0 24 24">
+            <path d="M6 4 H18 V20 L12 16 L6 20 Z"/>
+            <path d="M9 8 H15"/>
+        </symbol>
+        <symbol id="icon-note" viewBox="0 0 24 24">
+            <path d="M5 4 H19 V15 L14 20 H5 Z"/>
+            <path d="M14 20 V15 H19"/>
+            <path d="M9 9 H15"/>
+            <path d="M9 13 H13"/>
+        </symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6"/>
+            <path d="M16 16 L20 20"/>
+        </symbol>
+        <symbol id="icon-write" viewBox="0 0 24 24">
+            <path d="M4 20 L8 19 L19 8 L16 5 L5 16 Z"/>
+            <path d="M14 7 L17 10"/>
+        </symbol>
+        <symbol id="icon-code" viewBox="0 0 24 24">
+            <path d="M8 6 L4 12 L8 18"/>
+            <path d="M16 6 L20 12 L16 18"/>
+            <path d="M14 4 L10 20"/>
+        </symbol>
+        <symbol id="icon-query" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6"/>
+            <path d="M16 16 L20 20"/>
+            <path d="M11 8 V14"/>
+            <path d="M8 11 H14"/>
+        </symbol>
+        <symbol id="icon-slice" viewBox="0 0 24 24">
+            <path d="M4 7 L12 3 L20 7 L12 11 Z"/>
+            <path d="M4 12 L12 16 L20 12"/>
+            <path d="M4 17 L12 21 L20 17"/>
+        </symbol>
+        <symbol id="icon-assemble" viewBox="0 0 24 24">
+            <path d="M4 5 H20 L14 12 V19 L10 17 V12 Z"/>
+        </symbol>
+        <symbol id="icon-compact" viewBox="0 0 24 24">
+            <path d="M4 4 L9 9"/>
+            <path d="M9 4 V9 H4"/>
+            <path d="M20 20 L15 15"/>
+            <path d="M15 20 V15 H20"/>
+        </symbol>
+        <symbol id="icon-prune" viewBox="0 0 24 24">
+            <path d="M5 7 H19"/>
+            <path d="M9 7 V5 H15 V7"/>
+            <path d="M7 7 L8 20 H16 L17 7"/>
+        </symbol>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1880" height="1064" fill="#FFFFFF"/>
+
+    <!-- LLM node and exchange arrows -->
+    <g id="llm">
+        <rect x="810" y="56" width="260" height="64" rx="16" fill="#1E293B" filter="url(#cardShadow)"/>
+        <text x="940" y="96" text-anchor="middle" font-size="21" font-weight="700" fill="#FFFFFF">LLM / Agent</text>
+
+        <line x1="900" y1="178" x2="900" y2="134" stroke="#2F6FEB" stroke-width="2.2"/>
+        <polygon points="900,124 894,134 906,134" fill="#2F6FEB"/>
+        <text x="888" y="158" text-anchor="end" font-size="19" font-weight="600" fill="#1F55C7" class="zh">提示词</text>
+
+        <line x1="980" y1="124" x2="980" y2="170" stroke="#2F6FEB" stroke-width="2.2"/>
+        <polygon points="980,180 974,170 986,170" fill="#2F6FEB"/>
+        <text x="992" y="158" font-size="19" font-weight="600" fill="#1F55C7" class="zh">工具结果</text>
+    </g>
+
+    <!-- Cross-panel arrows -->
+    <g id="memory-links">
+        <line x1="612" y1="495" x2="661" y2="495" stroke="#0E9384" stroke-width="2.2"/>
+        <polygon points="671,495 661,489 661,501" fill="#0E9384"/>
+        <text x="638.5" y="483" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">召回</text>
+
+        <line x1="666" y1="550" x2="617" y2="550" stroke="#0E9384" stroke-width="2.2"/>
+        <polygon points="606,550 616,544 616,556" fill="#0E9384"/>
+        <text x="638.5" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">写入</text>
+    </g>
+
+    <g id="codegraph-links">
+        <line x1="1268" y1="495" x2="1219" y2="495" stroke="#D97706" stroke-width="2.2"/>
+        <polygon points="1209,495 1219,489 1219,501" fill="#D97706"/>
+        <text x="1241.5" y="483" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">查询</text>
+
+        <line x1="1214" y1="550" x2="1263" y2="550" stroke="#D97706" stroke-width="2.2"/>
+        <polygon points="1274,550 1264,544 1264,556" fill="#D97706"/>
+        <text x="1241.5" y="538" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">重索引</text>
+    </g>
+
+    <!-- Left panel: Memory -->
+    <g id="panel-memory">
+        <rect x="72" y="180" width="530" height="812" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="102" y="244" font-size="30" font-weight="800" fill="#17212B">Memory</text>
+        <text x="102" y="278" font-size="21" font-weight="600" fill="#087466" class="zh">记忆管理</text>
+        <text x="102" y="314" font-size="20" fill="#4B5868" class="zh">跨轮次、跨会话保存可复用信息</text>
+
+        <!-- Session history -->
+        <rect x="102" y="342" width="470" height="132" rx="16" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <circle cx="140" cy="387" r="22" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-chat" x="128" y="375" width="24" height="24" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="180" y="385" font-size="20" font-weight="800" fill="#17212B" class="zh">会话历史</text>
+        <text x="180" y="416" font-size="19" fill="#4B5868" class="zh">原始对话 + 压缩摘要</text>
+        <text x="180" y="444" font-size="19" fill="#4B5868" class="zh">可检索、可展开回溯</text>
+        <rect x="474" y="360" width="82" height="30" rx="15" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <text x="515" y="381" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">可检索</text>
+
+        <!-- Project memory -->
+        <rect x="102" y="490" width="470" height="132" rx="16" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <circle cx="140" cy="535" r="22" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-project" x="128" y="523" width="24" height="24" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="180" y="533" font-size="20" font-weight="800" fill="#17212B" class="zh">项目记忆</text>
+        <text x="180" y="564" font-size="19" fill="#4B5868" class="zh">规则、约束、架构事实</text>
+        <text x="180" y="592" font-size="19" fill="#4B5868" class="zh">跨会话持久化</text>
+        <rect x="474" y="508" width="82" height="30" rx="15" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <text x="515" y="529" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">持久化</text>
+
+        <!-- Notes -->
+        <rect x="102" y="638" width="470" height="132" rx="16" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <circle cx="140" cy="683" r="22" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-note" x="128" y="671" width="24" height="24" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="180" y="681" font-size="20" font-weight="800" fill="#17212B" class="zh">笔记 / 待办</text>
+        <text x="180" y="712" font-size="19" fill="#4B5868" class="zh">提醒、后续事项、暂存决策</text>
+        <text x="180" y="740" font-size="19" fill="#4B5868" class="zh">在工作边界浮现</text>
+        <rect x="493" y="656" width="63" height="30" rx="15" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <text x="524.5" y="677" text-anchor="middle" font-size="19" font-weight="600" fill="#087466" class="zh">按需</text>
+
+        <!-- Recall / capture operations -->
+        <rect x="102" y="792" width="470" height="62" rx="14" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <circle cx="140" cy="823" r="18" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-search" x="129" y="812" width="22" height="22" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="170" y="830" font-size="19" font-weight="600" fill="#087466" class="zh">召回：搜索 → 展开 → 注入上下文</text>
+
+        <rect x="102" y="870" width="470" height="62" rx="14" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <circle cx="140" cy="901" r="18" fill="#FFFFFF" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-write" x="129" y="890" width="22" height="22" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="170" y="908" font-size="19" font-weight="600" fill="#087466" class="zh">沉淀：写入 / 更新 / 归档 → 跨会话</text>
+    </g>
+
+    <!-- Center panel: Context -->
+    <g id="panel-context">
+        <rect x="675" y="180" width="530" height="812" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="705" y="244" font-size="30" font-weight="800" fill="#17212B">Context</text>
+        <text x="705" y="278" font-size="21" font-weight="600" fill="#1F55C7" class="zh">上下文管理</text>
+        <text x="705" y="314" font-size="20" fill="#4B5868" class="zh">组装、压缩、裁剪每一轮送入 LLM 的窗口</text>
+
+        <!-- Context window -->
+        <rect x="705" y="342" width="470" height="278" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.4"/>
+        <text x="727" y="376" font-size="20" font-weight="800" fill="#1F55C7" class="zh">上下文窗口</text>
+        <text x="1153" y="376" text-anchor="end" font-size="19" fill="#4B5868" class="zh">词元预算</text>
+
+        <rect x="725" y="394" width="430" height="34" rx="10" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <circle cx="741" cy="411" r="4" fill="#2F6FEB"/>
+        <text x="753" y="417" font-size="19" fill="#17212B" class="zh">系统提示 · 工具定义</text>
+
+        <rect x="725" y="436" width="430" height="34" rx="10" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <circle cx="741" cy="453" r="4" fill="#2F6FEB"/>
+        <text x="753" y="459" font-size="19" fill="#17212B" class="zh">当前任务 · 目标 · 约束</text>
+
+        <rect x="725" y="478" width="430" height="34" rx="10" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <circle cx="741" cy="495" r="4" fill="#0E9384"/>
+        <text x="753" y="501" font-size="19" fill="#17212B" class="zh">记忆召回 · 规则 / 事实 / 笔记</text>
+
+        <rect x="725" y="520" width="430" height="34" rx="10" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+        <circle cx="741" cy="537" r="4" fill="#D97706"/>
+        <text x="753" y="543" font-size="19" fill="#17212B" class="zh">代码图谱 · 符号 / 调用 / 影响面</text>
+
+        <rect x="725" y="562" width="430" height="34" rx="10" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <circle cx="741" cy="579" r="4" fill="#64748B"/>
+        <text x="753" y="585" font-size="19" fill="#17212B" class="zh">近期对话 · 工具输出摘要</text>
+
+        <!-- Policy bar -->
+        <rect x="705" y="638" width="470" height="50" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <text x="940" y="670" text-anchor="middle" font-size="19" font-weight="600" fill="#1F55C7" class="zh">装配 → 压缩 / 摘要 → 裁剪旧输出</text>
+
+        <!-- Context operations -->
+        <g id="op-assemble">
+            <rect x="705" y="704" width="228" height="124" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="739" cy="744" r="18" fill="#EAF1FF"/>
+            <use href="#icon-assemble" x="728" y="733" width="22" height="22" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="763" y="750" font-size="20" font-weight="800" fill="#1F55C7" class="zh">装配</text>
+            <text x="725" y="782" font-size="19" fill="#4B5868" class="zh">系统 / 任务 / 记忆</text>
+            <text x="725" y="808" font-size="19" fill="#4B5868" class="zh">代码片段装配入窗</text>
+        </g>
+
+        <g id="op-compact">
+            <rect x="947" y="704" width="228" height="124" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="981" cy="744" r="18" fill="#EAF1FF"/>
+            <use href="#icon-compact" x="970" y="733" width="22" height="22" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1005" y="750" font-size="20" font-weight="800" fill="#1F55C7" class="zh">压缩</text>
+            <text x="967" y="782" font-size="19" fill="#4B5868" class="zh">超预算时摘要历史</text>
+            <text x="967" y="808" font-size="19" fill="#4B5868" class="zh">保留关键事实</text>
+        </g>
+
+        <g id="op-prune">
+            <rect x="705" y="842" width="228" height="124" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="739" cy="882" r="18" fill="#EAF1FF"/>
+            <use href="#icon-prune" x="728" y="871" width="22" height="22" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="763" y="888" font-size="20" font-weight="800" fill="#1F55C7" class="zh">裁剪</text>
+            <text x="725" y="920" font-size="19" fill="#4B5868" class="zh">清理旧工具输出</text>
+            <text x="725" y="946" font-size="19" fill="#4B5868" class="zh">保留引用与结论</text>
+        </g>
+
+        <g id="op-retrieve">
+            <rect x="947" y="842" width="228" height="124" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="981" cy="882" r="18" fill="#EAF1FF"/>
+            <use href="#icon-search" x="970" y="871" width="22" height="22" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1005" y="888" font-size="20" font-weight="800" fill="#1F55C7" class="zh">召回</text>
+            <text x="967" y="920" font-size="19" fill="#4B5868" class="zh">按需回查记忆 / 图谱</text>
+            <text x="967" y="946" font-size="19" fill="#4B5868" class="zh">不预装全部内容</text>
+        </g>
+    </g>
+
+    <!-- Right panel: Codegraph -->
+    <g id="panel-codegraph">
+        <rect x="1278" y="180" width="530" height="812" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="1308" y="244" font-size="30" font-weight="800" fill="#17212B">Codegraph</text>
+        <text x="1308" y="278" font-size="21" font-weight="600" fill="#A8570A" class="zh">代码知识图谱</text>
+        <text x="1308" y="314" font-size="20" fill="#4B5868" class="zh">索引代码结构，返回相关子图而非大段文件</text>
+
+        <!-- Graph visualization -->
+        <rect x="1308" y="342" width="470" height="168" rx="16" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.4"/>
+        <text x="1330" y="374" font-size="20" font-weight="800" fill="#A8570A" class="zh">代码知识图谱</text>
+        <text x="1756" y="374" text-anchor="end" font-size="19" fill="#A8570A" class="zh">节点 · 边</text>
+
+        <rect x="1330" y="398" width="106" height="62" rx="14" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1383" y="436" text-anchor="middle" font-size="20" font-weight="700" fill="#17212B" class="zh">文件</text>
+
+        <rect x="1490" y="398" width="106" height="62" rx="14" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1543" y="436" text-anchor="middle" font-size="20" font-weight="700" fill="#17212B" class="zh">符号</text>
+
+        <rect x="1650" y="398" width="106" height="62" rx="14" fill="#FFFFFF" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1703" y="436" text-anchor="middle" font-size="20" font-weight="700" fill="#17212B" class="zh">调用</text>
+
+        <line x1="1440" y1="430" x2="1476" y2="430" stroke="#D97706" stroke-width="2.2"/>
+        <polygon points="1486,430 1476,424 1476,436" fill="#D97706"/>
+        <text x="1463" y="418" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">定义</text>
+
+        <line x1="1600" y1="430" x2="1636" y2="430" stroke="#D97706" stroke-width="2.2"/>
+        <polygon points="1646,430 1636,424 1636,436" fill="#D97706"/>
+        <text x="1623" y="418" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">调用</text>
+
+        <text x="1543" y="496" text-anchor="middle" font-size="19" fill="#A8570A" class="zh">节点：文件 · 符号 · 调用 · 导入 · 文档</text>
+
+        <!-- Index -->
+        <g id="cg-index">
+            <rect x="1308" y="528" width="470" height="126" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1348" cy="568" r="22" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+            <use href="#icon-code" x="1335" y="555" width="26" height="26" fill="none" stroke="#A8570A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1384" y="570" font-size="20" font-weight="800" fill="#A8570A" class="zh">索引</text>
+            <text x="1384" y="600" font-size="19" fill="#4B5868" class="zh">AST 解析：文件 → 符号 / 调用 / 导入</text>
+            <text x="1384" y="628" font-size="19" fill="#4B5868" class="zh">增量同步文件修改，保持图最新</text>
+        </g>
+
+        <!-- Query -->
+        <g id="cg-query">
+            <rect x="1308" y="668" width="470" height="126" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1348" cy="708" r="22" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+            <use href="#icon-query" x="1335" y="695" width="26" height="26" fill="none" stroke="#A8570A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1384" y="710" font-size="20" font-weight="800" fill="#A8570A" class="zh">查询</text>
+            <text x="1384" y="740" font-size="19" fill="#4B5868" class="zh">探索 · 调用者 · 影响面 · 追踪</text>
+            <text x="1384" y="768" font-size="19" fill="#4B5868" class="zh">按符号与路径查询，替代全文扫描</text>
+        </g>
+
+        <!-- Context slice -->
+        <g id="cg-slice">
+            <rect x="1308" y="808" width="470" height="126" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1348" cy="848" r="22" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+            <use href="#icon-slice" x="1335" y="835" width="26" height="26" fill="none" stroke="#A8570A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1384" y="850" font-size="20" font-weight="800" fill="#A8570A" class="zh">上下文切片</text>
+            <text x="1384" y="880" font-size="19" fill="#4B5868" class="zh">返回相关源码 + 调用路径 + 影响面</text>
+            <text x="1384" y="908" font-size="19" fill="#4B5868" class="zh">紧凑子图直接注入上下文窗口</text>
+        </g>
+    </g>
+</svg>

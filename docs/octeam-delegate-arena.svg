@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="864" viewBox="0 0 1600 864" role="img" aria-labelledby="octeam-delegate-arena-title octeam-delegate-arena-desc">
+    <title id="octeam-delegate-arena-title">OCTeam Delegate and Arena Modes</title>
+    <desc id="octeam-delegate-arena-desc">A graphical left-right comparison of OCTeam's delegate and arena orchestration modes.</desc>
+
+    <defs>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+        <symbol id="agent-icon" viewBox="0 0 48 48">
+            <line x1="24" y1="7" x2="24" y2="15"/>
+            <circle cx="24" cy="5" r="2.5"/>
+            <rect x="8" y="15" width="32" height="24" rx="8"/>
+            <line x1="18" y1="24" x2="18" y2="28"/>
+            <line x1="30" y1="24" x2="30" y2="28"/>
+            <path d="M18 33 H30"/>
+        </symbol>
+        <symbol id="icon-task" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="3"/>
+            <path d="M8 9 H16"/>
+            <path d="M8 13 H14"/>
+        </symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24">
+            <rect x="5" y="11" width="14" height="9" rx="2"/>
+            <path d="M8 11 V8 a4 4 0 0 1 8 0 V11"/>
+        </symbol>
+        <symbol id="icon-branch" viewBox="0 0 24 24">
+            <circle cx="6" cy="5" r="2"/>
+            <circle cx="18" cy="8" r="2"/>
+            <circle cx="18" cy="16" r="2"/>
+            <path d="M6 7 V19"/>
+            <path d="M6 11 C10 11 14 8 16 8"/>
+            <path d="M6 15 C10 15 14 16 16 16"/>
+        </symbol>
+        <symbol id="icon-score" viewBox="0 0 24 24">
+            <path d="M5 20 V11"/>
+            <path d="M12 20 V4"/>
+            <path d="M19 20 V14"/>
+            <path d="M3 20 H21"/>
+        </symbol>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1600" height="864" fill="#FFFFFF"/>
+
+    <!-- Left panel: Delegate -->
+    <g id="panel-delegate">
+        <rect x="72" y="72" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="102" y="136" font-size="30" font-weight="800" fill="#17212B">Delegate <tspan class="zh">模式</tspan></text>
+        <text x="102" y="168" font-size="21" font-weight="600" fill="#1F55C7" class="zh">任务委派</text>
+        <text x="102" y="206" font-size="20" fill="#4B5868" class="zh">发布共享任务池，空闲 Agent 自主认领并执行</text>
+
+        <!-- Master publishes task pool -->
+        <rect x="328" y="244" width="200" height="56" rx="14" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <text x="428" y="279" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">Master 发布任务</text>
+        <line x1="428" y1="300" x2="428" y2="316" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,326 422,316 434,316" fill="#2F6FEB"/>
+
+        <!-- Shared task pool -->
+        <rect x="102" y="326" width="652" height="136" rx="16" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <text x="122" y="356" font-size="20" font-weight="700" fill="#1F55C7" class="zh">共享任务池</text>
+
+        <rect x="122" y="374" width="188" height="70" rx="12" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="140" y="402" font-size="20" font-weight="700" fill="#1F55C7">T1</text>
+        <text x="140" y="428" font-size="19" fill="#4B5868" class="zh">待认领</text>
+        <use href="#icon-task" x="270" y="392" width="24" height="24" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <rect x="334" y="374" width="188" height="70" rx="12" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="352" y="402" font-size="20" font-weight="700" fill="#A8570A">T2</text>
+        <text x="352" y="428" font-size="19" fill="#A8570A" class="zh">阻塞 · 依赖 T1</text>
+        <use href="#icon-lock" x="482" y="392" width="24" height="24" fill="none" stroke="#A8570A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <rect x="546" y="374" width="188" height="70" rx="12" fill="#FFFFFF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="564" y="402" font-size="20" font-weight="700" fill="#1F55C7">T3</text>
+        <text x="564" y="428" font-size="19" fill="#4B5868" class="zh">待认领</text>
+        <use href="#icon-task" x="694" y="392" width="24" height="24" fill="none" stroke="#1F55C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Claim / report arrow -->
+        <line x1="428" y1="466" x2="428" y2="496" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,462 422,472 434,472" fill="#2F6FEB"/>
+        <polygon points="428,500 422,490 434,490" fill="#2F6FEB"/>
+        <text x="444" y="487" font-size="19" fill="#64748B" class="zh">认领 ⇄ 回报</text>
+
+        <!-- Agents -->
+        <g id="delegate-agent-a">
+            <rect x="102" y="500" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="140" cy="538" r="20" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="122" y="520" width="36" height="36" fill="none" stroke="#1F55C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="170" y="545" font-size="20" font-weight="700" fill="#17212B">Agent A</text>
+            <rect x="114" y="566" width="172" height="46" rx="10" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+            <text x="200" y="596" text-anchor="middle" font-size="19" font-weight="600" fill="#1F55C7" class="zh">认领 T1</text>
+        </g>
+
+        <g id="delegate-agent-b">
+            <rect x="330" y="500" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="368" cy="538" r="20" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="350" y="520" width="36" height="36" fill="none" stroke="#1F55C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="398" y="545" font-size="20" font-weight="700" fill="#17212B">Agent B</text>
+            <rect x="342" y="566" width="172" height="46" rx="10" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+            <text x="428" y="596" text-anchor="middle" font-size="19" font-weight="600" fill="#1F55C7" class="zh">认领 T3</text>
+        </g>
+
+        <g id="delegate-agent-c">
+            <rect x="558" y="500" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="596" cy="538" r="20" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="578" y="520" width="36" height="36" fill="none" stroke="#1F55C7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="626" y="545" font-size="20" font-weight="700" fill="#17212B">Agent C</text>
+            <rect x="570" y="566" width="172" height="46" rx="10" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+            <text x="656" y="596" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">等待 T2</text>
+        </g>
+
+        <!-- Delivery -->
+        <line x1="428" y1="628" x2="428" y2="650" stroke="#2F6FEB" stroke-width="2"/>
+        <polygon points="428,660 422,650 434,650" fill="#2F6FEB"/>
+        <rect x="168" y="660" width="520" height="48" rx="12" fill="#EAF1FF" stroke="#2F6FEB" stroke-width="1.4"/>
+        <text x="428" y="691" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7" class="zh">全部任务完成 → Signoff（可选）→ 交付</text>
+
+        <!-- Deadlock warning -->
+        <rect x="168" y="724" width="520" height="40" rx="20" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1"/>
+        <text x="428" y="751" text-anchor="middle" font-size="19" font-weight="600" fill="#A8570A" class="zh">无可认领且全员空闲 → Deadlock</text>
+    </g>
+
+    <!-- Right panel: Arena -->
+    <g id="panel-arena">
+        <rect x="816" y="72" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="846" y="136" font-size="30" font-weight="800" fill="#17212B">Arena <tspan class="zh">模式</tspan></text>
+        <text x="846" y="168" font-size="21" font-weight="600" fill="#087466" class="zh">竞争实现</text>
+        <text x="846" y="206" font-size="20" fill="#4B5868" class="zh">候选 Agent 独立实现，评测者统一评分选出胜者</text>
+
+        <!-- Shared task -->
+        <rect x="1062" y="244" width="220" height="56" rx="14" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <text x="1172" y="279" text-anchor="middle" font-size="20" font-weight="700" fill="#087466">Task 同一任务</text>
+
+        <!-- Fan-out bus -->
+        <g stroke="#0E9384" stroke-width="2" fill="none">
+            <line x1="1172" y1="300" x2="1172" y2="316"/>
+            <line x1="944" y1="316" x2="1400" y2="316"/>
+            <line x1="944" y1="316" x2="944" y2="330"/>
+            <line x1="1172" y1="316" x2="1172" y2="330"/>
+            <line x1="1400" y1="316" x2="1400" y2="330"/>
+        </g>
+        <g fill="#0E9384">
+            <polygon points="944,340 938,330 950,330"/>
+            <polygon points="1172,340 1166,330 1178,330"/>
+            <polygon points="1400,340 1394,330 1406,330"/>
+        </g>
+
+        <!-- Candidates -->
+        <g id="arena-candidate-a">
+            <rect x="846" y="340" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="884" cy="378" r="20" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="866" y="360" width="36" height="36" fill="none" stroke="#087466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="914" y="385" font-size="20" font-weight="700" fill="#17212B">Agent A</text>
+            <rect x="858" y="406" width="172" height="44" rx="10" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <use href="#icon-branch" x="878" y="418" width="22" height="22" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="908" y="434" font-size="19" font-weight="600" fill="#087466">Worktree A</text>
+        </g>
+
+        <g id="arena-candidate-b">
+            <rect x="1074" y="340" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1112" cy="378" r="20" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="1094" y="360" width="36" height="36" fill="none" stroke="#087466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1142" y="385" font-size="20" font-weight="700" fill="#17212B">Agent B</text>
+            <rect x="1086" y="406" width="172" height="44" rx="10" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <use href="#icon-branch" x="1106" y="418" width="22" height="22" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1136" y="434" font-size="19" font-weight="600" fill="#087466">Worktree B</text>
+        </g>
+
+        <g id="arena-candidate-c">
+            <rect x="1302" y="340" width="196" height="128" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1340" cy="378" r="20" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="1322" y="360" width="36" height="36" fill="none" stroke="#087466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1370" y="385" font-size="20" font-weight="700" fill="#17212B">Agent C</text>
+            <rect x="1314" y="406" width="172" height="44" rx="10" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+            <use href="#icon-branch" x="1334" y="418" width="22" height="22" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1364" y="434" font-size="19" font-weight="600" fill="#087466">Worktree C</text>
+        </g>
+
+        <!-- Collect to evaluator -->
+        <g stroke="#0E9384" stroke-width="2" fill="none">
+            <line x1="944" y1="468" x2="944" y2="488"/>
+            <line x1="1172" y1="468" x2="1172" y2="488"/>
+            <line x1="1400" y1="468" x2="1400" y2="488"/>
+            <line x1="944" y1="488" x2="1400" y2="488"/>
+            <line x1="1172" y1="488" x2="1172" y2="502"/>
+        </g>
+        <polygon points="1172,512 1166,502 1178,502" fill="#0E9384"/>
+
+        <!-- Evaluator -->
+        <rect x="912" y="512" width="520" height="96" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+        <circle cx="962" cy="560" r="26" fill="#E4F5F1"/>
+        <use href="#agent-icon" x="938" y="536" width="48" height="48" fill="none" stroke="#087466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1012" y="554" font-size="21" font-weight="700" fill="#17212B">Evaluator</text>
+        <text x="1012" y="584" font-size="19" fill="#64748B" class="zh">独立评测者</text>
+        <rect x="1208" y="528" width="200" height="64" rx="12" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1"/>
+        <use href="#icon-score" x="1228" y="546" width="28" height="28" fill="none" stroke="#087466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="1270" y="554" font-size="19" font-weight="700" fill="#087466" class="zh">统一评分</text>
+        <text x="1270" y="578" font-size="19" font-weight="500" fill="#087466" class="zh">输出评分板</text>
+
+        <!-- Winner -->
+        <line x1="1172" y1="608" x2="1172" y2="622" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1172,632 1166,622 1178,622" fill="#0E9384"/>
+        <rect x="912" y="632" width="520" height="128" rx="16" fill="#E4F5F1" stroke="#0E9384" stroke-width="1.4"/>
+        <text x="940" y="674" font-size="21" font-weight="800" fill="#087466">Winner</text>
+        <text x="940" y="704" font-size="19" fill="#087466" class="zh">胜者直接交付 Master</text>
+
+        <!-- Podium bars -->
+        <rect x="1240" y="692" width="40" height="28" rx="6" fill="#9CD9D0"/>
+        <rect x="1298" y="670" width="40" height="50" rx="6" fill="#6FC7BA"/>
+        <rect x="1356" y="650" width="40" height="70" rx="6" fill="#0E9384"/>
+        <polygon points="1367,645 1367,636 1372,640 1376,633 1380,640 1385,636 1385,645" fill="#D97706"/>
+        <text x="1260" y="748" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">A</text>
+        <text x="1318" y="748" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">B</text>
+        <text x="1376" y="748" text-anchor="middle" font-size="19" font-weight="700" fill="#087466">C</text>
+    </g>
+</svg>

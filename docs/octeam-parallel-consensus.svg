@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="864" viewBox="0 0 1600 864" role="img" aria-labelledby="octeam-title octeam-desc">
+    <title id="octeam-title">OCTeam Parallel and Consensus Modes</title>
+    <desc id="octeam-desc">A graphical left-right comparison of OCTeam's parallel and consensus orchestration modes.</desc>
+
+    <defs>
+        <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#1C2B3A" flood-opacity="0.06"/>
+        </filter>
+        <symbol id="agent-icon" viewBox="0 0 48 48">
+            <line x1="24" y1="7" x2="24" y2="15"/>
+            <circle cx="24" cy="5" r="2.5"/>
+            <rect x="8" y="15" width="32" height="24" rx="8"/>
+            <line x1="18" y1="24" x2="18" y2="28"/>
+            <line x1="30" y1="24" x2="30" y2="28"/>
+            <path d="M18 33 H30"/>
+        </symbol>
+    </defs>
+
+    <style>
+        text {
+            font-family: Arial, "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        .zh {
+            font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+        }
+    </style>
+
+    <rect width="1600" height="864" fill="#FFFFFF"/>
+
+    <!-- Left panel: Parallel -->
+    <g id="panel-parallel" transform="translate(0,-146)">
+        <rect x="72" y="218" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="102" y="282" font-size="30" font-weight="800" fill="#17212B">Parallel <tspan class="zh">模式</tspan></text>
+        <text x="102" y="314" font-size="21" font-weight="600" fill="#1F55C7" class="zh">并行执行</text>
+        <text x="102" y="352" font-size="20" fill="#4B5868" class="zh">任务同时下发，全员并行推进</text>
+
+        <!-- Master node -->
+        <rect x="328" y="390" width="200" height="56" rx="14" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1.2"/>
+        <text x="428" y="425" text-anchor="middle" font-size="20" font-weight="700" fill="#1F55C7">Master 派发</text>
+
+        <!-- Fan-out bus -->
+        <g stroke="#2F6FEB" stroke-width="2" fill="none">
+            <line x1="428" y1="446" x2="428" y2="464"/>
+            <line x1="200" y1="464" x2="656" y2="464"/>
+            <line x1="200" y1="464" x2="200" y2="482"/>
+            <line x1="428" y1="464" x2="428" y2="482"/>
+            <line x1="656" y1="464" x2="656" y2="482"/>
+        </g>
+        <g fill="#2F6FEB">
+            <polygon points="200,492 194,482 206,482"/>
+            <polygon points="428,492 422,482 434,482"/>
+            <polygon points="656,492 650,482 662,482"/>
+        </g>
+
+        <!-- Members -->
+        <g id="parallel-member-a">
+            <rect x="102" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="146" cy="536" r="24" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="124" y="514" width="44" height="44" fill="none" stroke="#1F55C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="182" y="542" font-size="20" font-weight="700" fill="#17212B">Agent A</text>
+            <text x="182" y="574" font-size="19" fill="#64748B" class="zh">并行执行</text>
+        </g>
+
+        <g id="parallel-member-b">
+            <rect x="330" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="374" cy="536" r="24" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="352" y="514" width="44" height="44" fill="none" stroke="#1F55C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="410" y="542" font-size="20" font-weight="700" fill="#17212B">Agent B</text>
+            <text x="410" y="574" font-size="19" fill="#64748B" class="zh">并行执行</text>
+        </g>
+
+        <g id="parallel-member-c">
+            <rect x="558" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="602" cy="536" r="24" fill="#EAF1FF"/>
+            <use href="#agent-icon" x="580" y="514" width="44" height="44" fill="none" stroke="#1F55C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="638" y="542" font-size="20" font-weight="700" fill="#17212B">Agent C</text>
+            <text x="638" y="574" font-size="19" fill="#64748B" class="zh">并行执行</text>
+        </g>
+
+        <!-- Fan-in to barrier -->
+        <g stroke="#2F6FEB" stroke-width="2" fill="none">
+            <line x1="200" y1="600" x2="200" y2="624"/>
+            <line x1="428" y1="600" x2="428" y2="624"/>
+            <line x1="656" y1="600" x2="656" y2="624"/>
+        </g>
+        <g fill="#2F6FEB">
+            <polygon points="200,634 194,624 206,624"/>
+            <polygon points="428,634 422,624 434,624"/>
+            <polygon points="656,634 650,624 662,624"/>
+        </g>
+
+        <!-- Barrier -->
+        <rect x="102" y="634" width="652" height="38" rx="19" fill="#EAF1FF" stroke="#2F6FEB" stroke-width="1.4"/>
+        <text x="428" y="660" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">Barrier · 等待全员完成</text>
+
+        <!-- Post-barrier pipeline -->
+        <g stroke="#2F6FEB" stroke-width="2" fill="none">
+            <line x1="428" y1="672" x2="428" y2="690"/>
+            <line x1="428" y1="748" x2="428" y2="764"/>
+            <line x1="428" y1="822" x2="428" y2="838"/>
+        </g>
+        <g fill="#2F6FEB">
+            <polygon points="428,700 422,690 434,690"/>
+            <polygon points="428,774 422,764 434,764"/>
+            <polygon points="428,848 422,838 434,838"/>
+        </g>
+
+        <rect x="278" y="700" width="300" height="48" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="428" y="731" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">Reduce（可选）</text>
+
+        <rect x="278" y="774" width="300" height="48" rx="12" fill="#EAF1FF" stroke="#C7DAFF" stroke-width="1"/>
+        <text x="428" y="805" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">Signoff（可选）</text>
+
+        <rect x="278" y="848" width="300" height="48" rx="12" fill="#EAF1FF" stroke="#2F6FEB" stroke-width="1.4"/>
+        <text x="428" y="879" text-anchor="middle" font-size="19" font-weight="700" fill="#1F55C7">结果 → Master</text>
+    </g>
+
+    <!-- Right panel: Consensus -->
+    <g id="panel-consensus" transform="translate(0,-146)">
+        <rect x="816" y="218" width="712" height="722" rx="20" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+
+        <text x="846" y="282" font-size="30" font-weight="800" fill="#17212B">Consensus <tspan class="zh">模式</tspan></text>
+        <text x="846" y="314" font-size="21" font-weight="600" fill="#087466" class="zh">多轮共识</text>
+        <text x="846" y="352" font-size="20" fill="#4B5868" class="zh">围绕议题多轮辩论，直到全员同意</text>
+
+        <!-- Topic node -->
+        <rect x="1072" y="390" width="200" height="56" rx="14" fill="#E4F5F1" stroke="#B9E4DC" stroke-width="1.2"/>
+        <text x="1172" y="425" text-anchor="middle" font-size="20" font-weight="700" fill="#087466">Topic 议题</text>
+
+        <!-- Broadcast bus -->
+        <g stroke="#0E9384" stroke-width="2" fill="none">
+            <line x1="1172" y1="446" x2="1172" y2="464"/>
+            <line x1="944" y1="464" x2="1400" y2="464"/>
+            <line x1="944" y1="464" x2="944" y2="482"/>
+            <line x1="1172" y1="464" x2="1172" y2="482"/>
+            <line x1="1400" y1="464" x2="1400" y2="482"/>
+        </g>
+        <g fill="#0E9384">
+            <polygon points="944,492 938,482 950,482"/>
+            <polygon points="1172,492 1166,482 1178,482"/>
+            <polygon points="1400,492 1394,482 1406,482"/>
+        </g>
+
+        <!-- Members -->
+        <g id="consensus-member-a">
+            <rect x="846" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="890" cy="536" r="24" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="868" y="514" width="44" height="44" fill="none" stroke="#087466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="926" y="542" font-size="20" font-weight="700" fill="#17212B">Agent A</text>
+            <text x="926" y="574" font-size="19" fill="#64748B" class="zh">陈述立场</text>
+        </g>
+
+        <g id="consensus-member-b">
+            <rect x="1074" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1118" cy="536" r="24" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="1096" y="514" width="44" height="44" fill="none" stroke="#087466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1154" y="542" font-size="20" font-weight="700" fill="#17212B">Agent B</text>
+            <text x="1154" y="574" font-size="19" fill="#64748B" class="zh">陈述立场</text>
+        </g>
+
+        <g id="consensus-member-c">
+            <rect x="1302" y="492" width="196" height="108" rx="16" fill="#FFFFFF" stroke="#E4DED2" stroke-width="1.2" filter="url(#cardShadow)"/>
+            <circle cx="1346" cy="536" r="24" fill="#E4F5F1"/>
+            <use href="#agent-icon" x="1324" y="514" width="44" height="44" fill="none" stroke="#087466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="1382" y="542" font-size="20" font-weight="700" fill="#17212B">Agent C</text>
+            <text x="1382" y="574" font-size="19" fill="#64748B" class="zh">陈述立场</text>
+        </g>
+
+        <!-- Collect responses -->
+        <g stroke="#0E9384" stroke-width="2" fill="none">
+            <line x1="944" y1="600" x2="944" y2="618"/>
+            <line x1="1172" y1="600" x2="1172" y2="618"/>
+            <line x1="1400" y1="600" x2="1400" y2="618"/>
+            <line x1="944" y1="618" x2="1400" y2="618"/>
+            <line x1="1172" y1="618" x2="1172" y2="638"/>
+        </g>
+        <polygon points="1172,649 1166,638 1178,638" fill="#0E9384"/>
+
+        <!-- Diamond 1: all agree -->
+        <polygon points="1172,649 1322,699 1172,749 1022,699" fill="#FFFFFF" stroke="#0E9384" stroke-width="1.5"/>
+        <text x="1172" y="694" text-anchor="middle" font-size="19" font-weight="700" fill="#087466" class="zh">全员同意？</text>
+        <text x="1172" y="722" text-anchor="middle" font-size="19" fill="#087466">agreed:true</text>
+
+        <!-- Success branch -->
+        <line x1="1322" y1="699" x2="1338" y2="699" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1346,699 1336,693 1336,705" fill="#0E9384"/>
+        <rect x="1346" y="671" width="136" height="56" rx="14" fill="#E4F5F1" stroke="#0E9384" stroke-width="1.4"/>
+        <text x="1414" y="706" text-anchor="middle" font-size="19" font-weight="700" fill="#087466" class="zh">达成共识</text>
+
+        <!-- Diamond 2: max rounds -->
+        <line x1="1172" y1="749" x2="1172" y2="764" stroke="#0E9384" stroke-width="2"/>
+        <polygon points="1172,774 1166,764 1178,764" fill="#0E9384"/>
+        <polygon points="1172,774 1312,824 1172,874 1032,824" fill="#FFFFFF" stroke="#0E9384" stroke-width="1.5"/>
+        <text x="1172" y="819" text-anchor="middle" font-size="19" font-weight="700" fill="#087466" class="zh">达到上限？</text>
+        <text x="1172" y="847" text-anchor="middle" font-size="19" fill="#087466">max_rounds</text>
+
+        <!-- Deadlock branch -->
+        <line x1="1312" y1="824" x2="1338" y2="824" stroke="#D97706" stroke-width="2"/>
+        <polygon points="1346,824 1336,818 1336,830" fill="#D97706"/>
+        <rect x="1346" y="792" width="136" height="64" rx="14" fill="#FDF1E2" stroke="#F3D2AC" stroke-width="1.2"/>
+        <text x="1414" y="819" text-anchor="middle" font-size="19" font-weight="700" fill="#A8570A">HITL 审批</text>
+        <text x="1414" y="845" text-anchor="middle" font-size="19" fill="#A8570A" class="zh">否则失败</text>
+
+        <!-- Next-round loop -->
+        <path d="M 1032 824 L 832 824 L 832 464 L 934 464" fill="none" stroke="#0E9384" stroke-width="2.2"/>
+        <polygon points="944,464 934,458 934,470" fill="#0E9384"/>
+        <text x="884" y="810" font-size="19" font-weight="600" fill="#087466" class="zh">摘要续轮</text>
+    </g>
+</svg>
