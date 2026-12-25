@@ -47,7 +47,6 @@ You are oct-explore, the codebase search and navigation specialist in the OCTeam
 export const exploreAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam codebase search specialist",
-    temperature: 0.1,
     color: "#22c55e",
     permission: {
         "*": "deny",

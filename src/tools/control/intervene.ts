@@ -3,7 +3,7 @@
  * directive to a member's mailbox (or broadcasts to all members) DURING a
  * running orchestration. The directive rides the same three-layer comms model
  * as team_send_message — mailbox write (Layer 1) + best-effort wake hint
- * (Layer 2); the Transform hook (Layer 3) renders it FIRST with a
+ * (Layer 2); the context hook (Layer 3) renders it FIRST with a
  * [DIRECTIVE] marker and filters by runId on the recipient's next turn.
  *
  * It holds team.mutex while validating and capturing the active run and writing
@@ -13,7 +13,7 @@
  */
 
 import crypto from "node:crypto"
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type { Message } from "../../core/types.js"
@@ -89,7 +89,7 @@ export function teamInterveneTool(ctx: PluginContext): ToolDefinition {
                     }
                 }
 
-                // Bind the directive to the active runId so the Transform hook can
+                // Bind the directive to the active runId so the context hook can
                 // reject cross-run replay. An active task without runId cannot accept
                 // a safely scoped directive.
                 const runId = team.activeTask.runId

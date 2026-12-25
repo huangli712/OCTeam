@@ -50,16 +50,18 @@ You are oct-junior, a focused task executor in the OCTeam multi-agent system.
 export const juniorAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam focused task executor",
-    temperature: 0.1,
     color: "#20b2aa",
     permission: {
         "*": "deny",
         // Team collaboration tools (shared single source of truth — includes
         // team_done, required by require_done_ack runs).
         ...MEMBER_TEAM_TOOLS_PERMISSION,
-        // File tools (edit/write/patch) ask with a path RELATIVE to the worktree:
-        // allow by default, block escapes ("../.."), re-allow /tmp (relative form
-        // varies with worktree depth, hence the leading wildcard).
+        // File tools (edit/write/patch): allow by default, deny parent-relative
+        // escapes ("../*"), re-allow /tmp. The host matches these patterns
+        // against the target path relative to the session directory (absolute
+        // only for targets outside it, which also raise external_directory).
+        // Confinement of a worktree member to its own worktree is enforced
+        // separately by the session rules spawnMemberSafely attaches.
         edit: { "*": "allow", "../*": "deny", "*tmp/*": "allow" },
         // Builtin write tool follows the same file-tool rules as edit.
         write: { "*": "allow", "../*": "deny", "*tmp/*": "allow" },

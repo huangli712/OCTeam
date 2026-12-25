@@ -4,7 +4,7 @@
  * -> tally -> deliver verdict. No signoff (quorum IS the verdict), no
  * human_approval (single-round, no pause point).
  */
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { dispatchToMember } from "../../orchestration/control/dispatch.js"

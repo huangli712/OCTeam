@@ -22,7 +22,7 @@
  */
 
 import crypto from "node:crypto"
-import type { ToolContext } from "@opencode-ai/plugin"
+import type { ToolContext } from "../../tools/compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import {
@@ -292,7 +292,7 @@ export async function startOrchestration(
                 } catch (err) {
                     // Log the error so operators can distinguish a genuinely
                     // empty session (baseline 0 is correct) from a permission /
-                    // protocol / SDK failure (baseline 0 is wrong — it over-counts
+                    // protocol / host failure (baseline 0 is wrong — it over-counts
                     // tokens for the current run, potentially triggering budget
                     // termination prematurely). The baseline stays 0 either way
                     // (over-counting is safe for budget), but the log makes the

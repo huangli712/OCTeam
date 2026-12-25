@@ -39,7 +39,6 @@ You are oct-multimodal-looker, the media analysis specialist in the OCTeam multi
 export const multimodalLookerAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam media analysis specialist",
-    temperature: 0.1,
     color: "#ec4899",
     permission: {
         "*": "deny",

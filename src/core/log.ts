@@ -1,8 +1,8 @@
 /**
- * Structured logging over the OpenCode server-log sink (POST /log via
- * ctx.client.app.log). Fire-and-forget and crash-proof: a logging failure is
- * itself swallowed, because these calls live inside best-effort catch blocks
- * whose control flow must not change.
+ * Structured logging over the host log sink (ctx.client.app.log, backed by
+ * the server process console under OpenCode V2). Fire-and-forget and
+ * crash-proof: a logging failure is itself swallowed, because these calls live
+ * inside best-effort catch blocks whose control flow must not change.
  *
  * Two entry points:
  *   1. logEvent(ctx, ...) / logSwallowed(ctx, ...) — for code that already
@@ -48,7 +48,7 @@ function levelFromEnv(): LogLevel {
 
 let minLevel: LogLevel = levelFromEnv()
 
-/** The host's app.log sink, captured by initLogger for the global logger path. */
+/** The host log sink, captured by initLogger for the global logger path. */
 let sink: PluginContext["client"]["app"]["log"] | null = null
 
 // ---------------------------------------------------------------------------
@@ -116,11 +116,9 @@ function emitGlobal(level: LogLevel, message: string, extra?: Record<string, unk
  * Safe to call multiple times; each call replaces the sink for the current host.
  */
 export function initLogger(ctx: PluginContext): void {
-    // Bind the log method to preserve `this` context. The SDK's
-    // App.log() may depend on `this._client`; extracting it as a bare
-    // function reference and calling it without binding causes a
-    // TypeError that the logger silently swallows, dropping all
-    // structured logs. Binding at capture time is safe and idempotent.
+    // Bind the log method in case the host client's implementation
+    // depends on `this`; a bare reference that loses its receiver would
+    // throw inside the logger, which swallows the error and drops logs.
     sink = ctx.client.app.log.bind(ctx.client.app)
 }
 

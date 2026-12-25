@@ -2,7 +2,7 @@
  * team_query tool -- query detailed information about a specific team member.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { isEnoent } from "../../core/utils.js"

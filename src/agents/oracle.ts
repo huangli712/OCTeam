@@ -48,7 +48,6 @@ You are oct-oracle, a senior strategic advisor in the OCTeam multi-agent system.
 export const oracleAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam read-only strategic advisor",
-    temperature: 0.1,
     color: "#ff8c00",
     permission: {
         "*": "deny",

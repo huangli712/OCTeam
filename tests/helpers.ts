@@ -3,7 +3,7 @@ import { appendFile, mkdir } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
-import type { ToolContext } from "@opencode-ai/plugin"
+import type { ToolContext } from "../src/tools/compat.js"
 import type { ActiveTask, MemberState, TeamState, WorkflowTask } from "../src/core/types.js"
 import type { PluginContext } from "../src/core/context.js"
 import { afterAll, afterEach } from 'bun:test'
@@ -128,33 +128,14 @@ export function makeState(
 /**
  * Build a minimal ToolContext stub for tool.execute() calls in tests.
  *
- * The real ToolContext (from @opencode-ai/plugin) has 8 required fields, but
- * OCTeam tool handlers only read `sessionID` (for master/member resolution).
- * This factory fills the remaining fields with safe no-op defaults so tests
- * pass a fully-typed ToolContext instead of `{ sessionID } as any`.
- *
- * `ask` returns an Effect; the no-op stub never resolves (tools that call ask
- * would hang — but no OCTeam tool uses ask in the tested code paths).
+ * OCTeam tool handlers only read `sessionID` (for master/member resolution),
+ * which is also the only field the engine-facing ToolContext carries.
  *
  * Override any field via the optional second argument when a test needs a
- * non-default value (e.g. a custom abort signal).
+ * non-default value.
  */
-export function makeToolContext(
-    sessionID: string,
-    overrides?: Partial<ToolContext>,
-): ToolContext {
-    return {
-        sessionID,
-        messageID: `msg-${sessionID}`,
-        agent: "oct-junior",
-        directory: "/app",
-        worktree: "/app",
-        abort: new AbortController().signal,
-        metadata: () => {},
-        // ask is never called by OCTeam tools; stub with an unresolved Effect.
-        ask: (() => ({}) as never) as ToolContext["ask"],
-        ...overrides,
-    }
+export function makeToolContext(sessionID: string): ToolContext {
+    return { sessionID }
 }
 
 // --- Shared orchestration-test fixtures ---

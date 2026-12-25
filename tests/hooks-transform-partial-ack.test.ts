@@ -40,7 +40,7 @@ const mockedFs = {
 
 mock.module("node:fs/promises", () => ({ ...mockedFs, default: mockedFs }))
 
-const { createTransformHook } = await import("../src/hooks.js")
+const { createContextHook } = await import("../src/hooks.js")
 const { writeMailboxMessage } = await import("../src/messaging/mailbox.js")
 
 const LEAD = "ses_partial_ack_lead"
@@ -70,7 +70,7 @@ afterAll(() => {
     cleanupTmpRoots()
 })
 
-describe("transform hook partial ACK", () => {
+describe("context hook partial ACK", () => {
     test("retains only messages whose processed writes committed", async () => {
         const root = tmpRoot("transform-partial-ack")
         await initTeamState(root, makeState(TEAM, LEAD, [makeMember(MEMBER_NAME, MEMBER)]), LEAD)
@@ -82,24 +82,16 @@ describe("transform hook partial ACK", () => {
         await writeMailboxMessage(directory, MEMBER_NAME, second)
         failProcessedMessageId = second.id
 
-        const output: Parameters<ReturnType<typeof createTransformHook>>[1] = {
-            messages: [{
-                info: {
-                    role: "user",
-                    id: "user-message",
-                    sessionID: MEMBER,
-                    time: { created: 0 },
-                    agent: "oct-junior",
-                    model: { providerID: "provider", modelID: "model" },
-                },
-                parts: [],
-            }],
+        const input: Parameters<ReturnType<typeof createContextHook>>[0] = {
+            sessionID: MEMBER,
+            messages: [{ role: "user", content: [] }],
         }
-        await createTransformHook(makeCtx({ storageRoot: root, client: true }))({}, output)
+        await createContextHook(makeCtx({ storageRoot: root, client: true }))(input)
 
-        const injected = output.messages[0]?.parts.find(part => part.type === "text")
+        const content = input.messages[0]?.content as Array<{ type: string; text: string }>
+        const injected = content.find(part => part.type === "text")
         expect(injected?.type).toBe("text")
-        if (injected?.type !== "text") throw new Error("expected text injection")
+        if (injected === undefined) throw new Error("expected text injection")
         expect(injected.text).toContain(first.body)
         expect(injected.text).not.toContain(second.body)
 

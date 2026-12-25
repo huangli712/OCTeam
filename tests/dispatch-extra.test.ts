@@ -464,14 +464,65 @@ describe("ensureMembersReady", () => {
         expect(promptText).toContain("alice")
         expect(promptText).toContain("Your role: coder")
         expect(promptText).not.toContain("You are the coder.")
-        // body.agent + query.directory wired through on session.create
-        // (role-setup promptAsync is identity-only — no directory needed,
-        // member session already inherits ctx.directory from create).
-        const createReq = (create.mock.calls[0] as unknown as Array<{ body: { parentID: string }; query: { directory: string } }>)[0]
+        // The member agent is fixed on session.create; the child session
+        // inherits the leader's directory (OpenCode V2 has no per-session
+        // directory, so create carries no query).
+        const createReq = (create.mock.calls[0] as unknown as Array<{
+            body: { parentID: string; agent?: string }
+            query?: unknown
+        }>)[0]
         expect(createReq.body.parentID).toBe(sid)
-        expect(createReq.query.directory).toBe("/app")
+        expect(createReq.body.agent).toBe("oct-oracle")
+        expect(createReq.query).toBeUndefined()
         const promptReq = (promptAsync.mock.calls[0] as unknown as Array<{ body: { parts: Array<{ synthetic: boolean }> } }>)[0]
         expect(promptReq.body.parts[0].synthetic).toBe(false)
+    })
+
+    test("session.create clamps an undefined or non-oct-* member agent to oct-oracle (fail-safe)", async () => {
+        const root = tmpRoot("emr-clamp")
+        const sid = "ses_emr_clamp"
+        tracked.push(sid, "ses_clamp_spawned")
+        const create = mock(async () => ({ data: { id: "ses_clamp_spawned" } }))
+        const ctx = makeCtxFor(root, {
+            create,
+            promptAsync: async () => {
+                team.members.find(m => m.name === "alice")!.initialized = true
+                return {}
+            },
+        })
+        await writeSpec(root, "alpha", sid, [{ name: "alice", prompt: "You are the coder.", role: "coder" }])
+        const team = await makeTeam(root, sid, tracked, [makeMember("alice")])
+        // Tamper the in-memory member agent (on disk, state validation already
+        // rejects a non-oct-* agent). safeMemberAgent must refuse to escalate
+        // and clamp to the read-only fallback. NOT "build" — fail-safe to
+        // read-only, never fail-open to full privilege.
+        team.members.find(m => m.name === "alice")!.agent = "build"
+
+        await ensureMembersReady(ctx, team)
+
+        const tampered = (create.mock.calls[0] as unknown as Array<{ body: { agent?: string } }>)[0]
+        expect(tampered.body.agent).toBe("oct-oracle")
+    })
+
+    test("session.create keeps a hardened oct-* member agent", async () => {
+        const root = tmpRoot("emr-keepagent")
+        const sid = "ses_emr_keepagent"
+        tracked.push(sid, "ses_keepagent_spawned")
+        const create = mock(async () => ({ data: { id: "ses_keepagent_spawned" } }))
+        const ctx = makeCtxFor(root, {
+            create,
+            promptAsync: async () => {
+                team.members.find(m => m.name === "alice")!.initialized = true
+                return {}
+            },
+        })
+        await writeSpec(root, "alpha", sid, [{ name: "alice", prompt: "You are the coder.", role: "coder" }])
+        const team = await makeTeam(root, sid, tracked, [{ ...makeMember("alice"), agent: "oct-junior" }])
+
+        await ensureMembersReady(ctx, team)
+
+        const kept = (create.mock.calls[0] as unknown as Array<{ body: { agent?: string } }>)[0]
+        expect(kept.body.agent).toBe("oct-junior")
     })
 
     test("member without a matching spec entry still spawns with the fallback role prompt", async () => {

@@ -2,7 +2,7 @@
  * team_consensus tool -- multi-round structured debate until agreement.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { dispatchToMember } from "../../orchestration/control/dispatch.js"

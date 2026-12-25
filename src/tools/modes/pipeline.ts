@@ -2,7 +2,7 @@
  * team_pipeline tool -- linear handoff stage N -> stage N+1.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type { Stage } from "../../core/types.js"

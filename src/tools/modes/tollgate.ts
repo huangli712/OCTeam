@@ -3,7 +3,7 @@
  * gates (PASS / FAIL / INVALID) between stages.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type { GatedStage } from "../../core/types.js"

@@ -3,7 +3,7 @@
  * and decides which branch(es) handle it; selected branches run in parallel.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type { RouteBranch } from "../../core/types.js"

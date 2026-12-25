@@ -5,7 +5,7 @@ import { isForbiddenLateralMessage } from "../src/tools/exchange/messaging.js"
 import fs from "node:fs/promises"
 
 import type { PluginContext } from "../src/core/context.js"
-import { createTransformHook } from "../src/hooks.js"
+import { createContextHook } from "../src/hooks.js"
 import { countUnreadMessages, writeMailboxMessage } from "../src/messaging/mailbox.js"
 import { authenticateDirective } from "../src/messaging/auth.js"
 import { formatMailboxInjection } from "../src/messaging/format.js"
@@ -62,18 +62,17 @@ const MEMBER = "ses_member_msg"
 const TEAM = "mathx"
 const MEMBER_NAME = "solver"
 
-type TestPart = { type: string; text?: string; synthetic?: boolean }
-type TestMsg = { info: { sessionID: string; role: string }; parts: TestPart[] }
-type TransformOutput = Parameters<ReturnType<typeof createTransformHook>>[1]
+/** A model-request message in the shape the session context hook receives. */
+type TestMsg = { role: "user"; content: Array<{ type: string; text?: string }> }
 
-/** The transform hook only reads ctx.storageRoot; a thin stub is enough. */
+/** The context hook only reads ctx.storageRoot; a thin stub is enough. */
 function ctxFor(root: string): PluginContext {
     return { storageRoot: root } as unknown as PluginContext
 }
 
-/** Fresh transform output each call (parts get mutated on injection). */
-function makeOutput(sessionID: string): { messages: TestMsg[] } {
-    return { messages: [{ info: { sessionID, role: "user" }, parts: [] }] }
+/** Fresh hook input each call (message content gets replaced on injection). */
+function makeInput(sessionID: string): { sessionID: string; messages: TestMsg[] } {
+    return { sessionID, messages: [{ role: "user", content: [] }] }
 }
 
 function regularMsg(id: string, body: string): Message {
@@ -189,12 +188,12 @@ describe("transform hook runId-scoped directive filtering (Part B/C)", () => {
         const dir = await setupTeam(root, "R1")
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("d-match", "resume-now", "R1"))
 
-        const transform = createTransformHook(ctxFor(root))
-        const output = makeOutput(MEMBER)
-        await transform({}, output as unknown as TransformOutput)
+        const hook = createContextHook(ctxFor(root))
+        const output = makeInput(MEMBER)
+        await hook(output)
 
-        expect(output.messages[0].parts).toHaveLength(1)
-        expect(output.messages[0].parts[0].text).toContain("[DIRECTIVE] resume-now")
+        expect(output.messages[0].content).toHaveLength(1)
+        expect(output.messages[0].content[0].text).toContain("[DIRECTIVE] resume-now")
         // Acked: inbox drained, nothing stranded in reserved, committed to processed.
         expect(await countUnreadMessages(dir, MEMBER_NAME)).toBe(0)
         expect(await reservedCount(dir, MEMBER_NAME)).toBe(0)
@@ -209,12 +208,12 @@ describe("transform hook runId-scoped directive filtering (Part B/C)", () => {
         const dir = await setupTeam(root, undefined)
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("d-norun", "legacy-directive", undefined))
 
-        const transform = createTransformHook(ctxFor(root))
-        const output = makeOutput(MEMBER)
-        await transform({}, output as unknown as TransformOutput)
+        const hook = createContextHook(ctxFor(root))
+        const output = makeInput(MEMBER)
+        await hook(output)
 
-        expect(output.messages[0].parts).toHaveLength(1)
-        expect(output.messages[0].parts[0].text).toContain("[DIRECTIVE] legacy-directive")
+        expect(output.messages[0].content).toHaveLength(1)
+        expect(output.messages[0].content[0].text).toContain("[DIRECTIVE] legacy-directive")
         expect(await countUnreadMessages(dir, MEMBER_NAME)).toBe(0)
         expect(await reservedCount(dir, MEMBER_NAME)).toBe(0)
     })
@@ -226,13 +225,13 @@ describe("transform hook runId-scoped directive filtering (Part B/C)", () => {
         await writeMailboxMessage(dir, MEMBER_NAME, regularMsg("m-keep", "still-flows"))
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("d-stale", "stale-body", "R2"))
 
-        const transform = createTransformHook(ctxFor(root))
-        const output = makeOutput(MEMBER)
-        await transform({}, output as unknown as TransformOutput)
+        const hook = createContextHook(ctxFor(root))
+        const output = makeInput(MEMBER)
+        await hook(output)
 
         // Regular message injected; the stale (mismatched-runId) directive is NOT.
-        expect(output.messages[0].parts).toHaveLength(1)
-        const text = output.messages[0].parts[0].text ?? ""
+        expect(output.messages[0].content).toHaveLength(1)
+        const text = output.messages[0].content[0].text ?? ""
         expect(text).toContain("still-flows")
         expect(text).not.toContain("stale-body")
         // CRITICAL: the FULL reserved set is acked — the stale directive is NOT
@@ -248,40 +247,40 @@ describe("transform hook runId-scoped directive filtering (Part B/C)", () => {
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("s1", "stale-1", "R2"))
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("s2", "stale-2", "R3"))
 
-        const transform = createTransformHook(ctxFor(root))
-        const output = makeOutput(MEMBER)
-        await transform({}, output as unknown as TransformOutput)
+        const hook = createContextHook(ctxFor(root))
+        const output = makeInput(MEMBER)
+        await hook(output)
 
         // Empty-injection guard: no synthetic text part pushed.
-        expect(output.messages[0].parts).toHaveLength(0)
+        expect(output.messages[0].content).toHaveLength(0)
         // Full set still acked → no reservation loop.
         expect(await countUnreadMessages(dir, MEMBER_NAME)).toBe(0)
         expect(await reservedCount(dir, MEMBER_NAME)).toBe(0)
 
         // Idempotency: a second turn finds an empty inbox — still no injection, no loop.
-        const output2 = makeOutput(MEMBER)
-        await transform({}, output2 as unknown as TransformOutput)
-        expect(output2.messages[0].parts).toHaveLength(0)
+        const output2 = makeInput(MEMBER)
+        await hook(output2)
+        expect(output2.messages[0].content).toHaveLength(0)
         expect(await reservedCount(dir, MEMBER_NAME)).toBe(0)
     })
 
     test("(e) loadTeamState consulted ONLY when a runId-scoped directive is present", async () => {
         const root = tmpRoot("t5-guard")
         const dir = await setupTeam(root, "R1")
-        const transform = createTransformHook(ctxFor(root))
+        const hook = createContextHook(ctxFor(root))
         const spy = spyOn(store, "loadTeamState")
 
         // Turn 1: a plain regular message — the guard must NOT load team state.
         // The only load on this turn is resolveTeamMember's own member resolution.
         await writeMailboxMessage(dir, MEMBER_NAME, regularMsg("m1", "hi"))
         spy.mockClear()
-        await transform({}, makeOutput(MEMBER) as unknown as TransformOutput)
+        await hook(makeInput(MEMBER))
         const regularCalls = spy.mock.calls.length
 
         // Turn 2: a runId-scoped directive — the guard adds exactly one extra load.
         await writeMailboxMessage(dir, MEMBER_NAME, directiveMsg("d1", "go", "R1"))
         spy.mockClear()
-        await transform({}, makeOutput(MEMBER) as unknown as TransformOutput)
+        await hook(makeInput(MEMBER))
         const scopedCalls = spy.mock.calls.length
 
         spy.mockRestore()

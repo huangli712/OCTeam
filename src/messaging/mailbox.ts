@@ -8,7 +8,7 @@
  * Delivery uses the locked read-and-reserve protocol (crash-recoverable,
  * at-least-once: a crash between reservation and ACK requeues the reserved
  * lines) so the two delivery paths (the event handler's proactive master
- * drain + the Transform hook's member drain) never double-deliver in
+ * drain + the context hook's member drain) never double-deliver in
  * normal operation.
  *
  * TRUST BOUNDARY — message authenticity. The mailbox lives under
@@ -153,7 +153,7 @@ export async function writeMailboxMessage(
  * mailbox file lock and truncates the inbox, then returns them. Two
  * concurrent drainers calling this see disjoint sets (first wins, second sees
  * empty inbox) — this is the core duplicate-delivery guard between the
- * event-handler master drain and the Transform hook. Crash semantics are
+ * event-handler master drain and the context hook. Crash semantics are
  * at-least-once: a crash between reservation and ACK is resolved by
  * releaseStaleReservations requeueing the reserved lines.
  */
@@ -612,7 +612,7 @@ export async function releaseStaleReservations(
 
 /**
  * Count unread messages in the inbox ONLY (not reserved). Reserved messages are
- * in-flight and will be injected by the Transform hook on the next turn, so
+ * in-flight and will be injected by the context hook on the next turn, so
  * skipping the wake-hint for them is correct. Used for wake-hint throttling.
  */
 export async function countUnreadMessages(

@@ -50,7 +50,6 @@ You are oct-momus, the plan reviewer and critic in the OCTeam multi-agent system
 export const momusAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam plan reviewer and critic",
-    temperature: 0.1,
     color: "#ef4444",
     // task allowed: momus consults oracle/explore for review validation
     // Put "*" first so explicit allows override regardless of host match order.

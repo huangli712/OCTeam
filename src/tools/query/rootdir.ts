@@ -12,7 +12,7 @@
 
 import fs from "node:fs/promises"
 import path from "node:path"
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { logSwallowed } from "../../core/log.js"

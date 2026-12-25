@@ -1,7 +1,7 @@
 /**
  * XML escaping (injection hardening) and mailbox message injection formatting.
  *
- * Shared by the Transform hook (member delivery) and the master drain path so
+ * Shared by the context hook (member delivery) and the master drain path so
  * both routes present identical formatting.
  */
 

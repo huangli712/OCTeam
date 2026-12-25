@@ -7,7 +7,7 @@
  * `from "../core/types/workflow.js"`) when only a single subsystem is needed.
  *
  * Persisted model types here are JSON-serializable. SdkMessage is a runtime-only
- * SDK projection and is never written to disk. Constructs carrying non-serializable
+ * host-message projection and is never written to disk. Constructs carrying non-serializable
  * handles (e.g. the Team wrapper with its in-process mutex) live in state/store.ts.
  *
  * Subsystem files (layered, no cycles):

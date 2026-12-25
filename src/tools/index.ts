@@ -4,7 +4,7 @@
  * shared PluginContext.
  */
 
-import type { ToolDefinition } from "@opencode-ai/plugin"
+import type { ToolDefinition } from "./compat.js"
 
 import type { PluginContext } from "../core/context.js"
 //

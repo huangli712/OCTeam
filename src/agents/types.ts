@@ -21,12 +21,11 @@ export const MEMBER_TEAM_TOOLS_PERMISSION: OcteamAgentPermission = {
 
 /**
  * Indexed read/search tier (host "AFT bridge" tools). The host injects
- * these into member sessions and enforces the permission maps — an allow
- * entry surfaces the tool, a deny entry hides it — so these are live
- * grants, and naming them explicitly still matters because the host SDK
- * may silently ignore the "*" wildcard (same pattern as
- * MEMBER_TEAM_TOOLS_PERMISSION). Spread by every preset whose role
- * includes direct code reading. Locked by tests/agents.test.ts
+ * these into member sessions and enforces the permission rules — an allow
+ * rule surfaces the tool, anything left to the "*": "deny" baseline is
+ * hidden — so these are live grants and every one must be named (same
+ * pattern as MEMBER_TEAM_TOOLS_PERMISSION). Spread by every preset whose
+ * role includes direct code reading. Locked by tests/agents.test.ts
  * (table-driven: preset x tier).
  */
 export const AFT_READ_TOOLS_PERMISSION: OcteamAgentPermission = {
@@ -64,10 +63,10 @@ export const AFT_DIAGNOSTICS_PERMISSION: OcteamAgentPermission = {
 
 /**
  * Write-family deny for non-executor presets (read-only + analysis agents).
- * The host hides denied tools from the member session entirely, so this is
- * the live enforcement keeping structured write tools out of read-only
- * roles — defense in depth beyond "*": "deny", and effective even while
- * the host SDK ignores the "*" wildcard.
+ * The host hides denied tools from the member session entirely, so this
+ * keeps structured write tools out of read-only roles even if the preset
+ * is later edited to grant other tools by wildcard — defense in depth
+ * beyond "*": "deny".
  * Executors (oct-junior, oct-deep) must NOT spread this.
  */
 export const AFT_WRITE_TOOLS_DENY: OcteamAgentPermission = {
@@ -90,8 +89,7 @@ export const AFT_WRITE_TOOLS_DENY: OcteamAgentPermission = {
 export type OcteamPermissionAction = "ask" | "allow" | "deny"
 
 /**
- * Nested permission object matching the SDK v2 PermissionObjectConfig.
- * Used for tools like `task` that support per-argument rules, e.g.
+ * Nested permission map for tools that take per-argument rules, e.g.
  * `task: { "*": "deny", "oct-librarian": "allow" }`.
  */
 export type OcteamPermissionObject = {
@@ -99,11 +97,9 @@ export type OcteamPermissionObject = {
 }
 
 /**
- * Permission map for an OCTeam agent. Explicitly includes `task` (subtask
- * delegation), which the installed v1 AgentConfig.permission type omits — this
- * local type lets us author `task: "deny"` without a tsc excess-property error.
- * Every key is structurally assignable to the v1 AgentConfig.permission object,
- * so each agent definition assigns cleanly into opencode's live `cfg.agent`.
+ * Permission map for an OCTeam agent, keyed by tool name. Presets keep this
+ * compact form; agents/index.ts converts it into the host's ordered
+ * permission rules (permissionToRules) when the agents are registered.
  */
 export interface OcteamAgentPermission {
     edit?: OcteamPermissionAction | OcteamPermissionObject
@@ -120,14 +116,14 @@ export interface OcteamAgentPermission {
 
 /**
  * Minimal AgentConfig for OCTeam's built-in agents — a deliberately narrow
- * subset of opencode's AgentConfig (only the fields OCTeam sets), kept
- * structurally assignable to the plugin's v1 AgentConfig.
+ * subset of the host's agent definition (only the fields OCTeam sets).
+ * `prompt` becomes the agent's system prompt; `permission` is converted to
+ * host permission rules at registration (see agents/index.ts).
  */
 export interface OcteamAgentConfig {
     mode: "subagent"
     description: string
     prompt: string
-    temperature?: number
     color?: string
     permission?: OcteamAgentPermission
     [key: string]: unknown

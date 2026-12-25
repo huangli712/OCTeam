@@ -86,7 +86,7 @@ export async function runDelegateStyleTail(
             // prematurely.
             try {
                 const st = await ctx.client.session.status({})
-                // Use extractSessionStatusEntry so the SDK status payload is
+                // Use extractSessionStatusEntry so the host status payload is
                 // narrowed safely instead of cast at the call site; a shape
                 // mismatch yields undefined.
                 const entry = extractSessionStatusEntry(st.data, m.sessionId)
@@ -209,10 +209,10 @@ export async function runDelegateStyleTail(
             const trulyAllIdle = team.members.every(m => {
                 if (!m.sessionId) return true
                 const entry = extractSessionStatusEntry(status.data, m.sessionId)
-                // A member is truly idle only when its SDK session reports
-                // "idle" (or the entry is missing). The SDK SessionStatus type
-                // has no "running" variant — an actively-working session
-                // reports "busy", and a retrying one reports "retry". Both must
+                // A member is truly idle only when its host session reports
+                // "idle" (or the entry is missing). The status type has no
+                // "running" variant — an actively-working session reports
+                // "busy", and a retrying one reports "retry". Both must
                 // count as non-idle here, otherwise the deadlock check
                 // false-positives while members woken via wake-hint are busy.
                 return !entry || entry.type === "idle"

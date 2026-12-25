@@ -1,7 +1,7 @@
 /**
  * team_send_message tool. Writes a message to the recipient's
  * mailbox file (Layer 1) and sends a best-effort wake hint if the recipient is
- * idle (Layer 2). The Transform hook (Layer 3) injects the actual content on
+ * idle (Layer 2). The context hook (Layer 3) injects the actual content on
  * the recipient's next turn — the wake hint is only a reminder, never content.
  *
  * Broadcast (to: "*") is master-only. Members may send point-to-point only.
@@ -9,7 +9,7 @@
 
 import crypto from "node:crypto"
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type {

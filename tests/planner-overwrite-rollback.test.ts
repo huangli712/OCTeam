@@ -25,7 +25,7 @@ import { createRequire } from "node:module"
 import path from "node:path"
 
 import type { PluginContext } from "../src/core/context.js"
-import type { Project } from "@opencode-ai/sdk"
+import type { HostProject } from "../src/core/context.js"
 import { cleanupTmpRoots, makeToolContext, tmpRoot } from "./helpers.js"
 
 const PLAN_TEAM_ID = "demo"
@@ -79,7 +79,7 @@ function makeMinimalCtx(directory: string): { ctx: PluginContext } {
             storageRoot: directory,
             directory,
             scope: "project" as const,
-            project: { id: "test-project" } as Project,
+            project: { id: "test-project" } as HostProject,
             sessionID: "test-session",
             client: { app: { log: () => {} } },
         } as unknown as PluginContext,
@@ -116,7 +116,7 @@ describe("planner overwrite backup failure does NOT delete existing file", () =>
                     workflow: PLAN_WORKFLOW,
                     overwrite: true,
                 },
-                makeToolContext("ses_c9", { directory: dir }),
+                makeToolContext("ses_c9"),
             )
         } catch {
             // Tool threw — that's one acceptable path
@@ -166,7 +166,7 @@ describe("workflow file is also backed up (pair recovery)", () => {
                 workflow: PLAN_WORKFLOW,
                 overwrite: true,
             },
-            makeToolContext("ses_c9_independent", { directory: dir }),
+            makeToolContext("ses_c9_independent"),
         )).rejects.toThrow("simulated team write and restore failure")
 
         expect(atomicWritePaths.filter(filePath => filePath === workflowFilePath(dir))).toHaveLength(1)
@@ -199,7 +199,7 @@ describe("workflow file is also backed up (pair recovery)", () => {
                 workflow: PLAN_WORKFLOW,
                 overwrite: true,
             },
-            makeToolContext("ses_c9_pair", { directory: dir }),
+            makeToolContext("ses_c9_pair"),
         )
 
         // Both files now have the new content.

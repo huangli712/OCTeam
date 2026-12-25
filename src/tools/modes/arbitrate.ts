@@ -3,7 +3,7 @@
  * max_rounds, then a single arbiter issues a binding ruling.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { dispatchToMember } from "../../orchestration/control/dispatch.js"

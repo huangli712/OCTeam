@@ -1,7 +1,8 @@
 /** @jsxImportSource @opentui/solid */
 
-import type { TuiPluginApi, TuiThemeCurrent } from "@opencode-ai/plugin/tui"
+import type { Context } from "@opencode/plugin/tui/context"
 import { createSignal, createEffect, on, onCleanup, For } from "solid-js"
+import type { Store } from "solid-js/store"
 import { loadChildren, type SessionTreeNode } from "./tree.js"
 import { loadTeams, type LoadState, type TeamSummary } from "./teams.js"
 
@@ -14,28 +15,33 @@ const COLOR_UNKNOWN = "#6b7280"
 const COLOR_ACTIVE = "#22c55e"
 const COLOR_INACTIVE = "#ef4444"
 
+/** Collapsed-state settings persisted through the host plugin storage. */
+export type SidebarSettings = {
+    tasksCollapsed: boolean
+    teamsCollapsed: boolean
+}
+
+type UpdateSettings = (mutation: (draft: SidebarSettings) => void) => Promise<void>
+
 /** SolidJS sidebar component showing session tree and team status. */
 export function SessionNavigatorSidebar(props: {
-    api: TuiPluginApi
+    context: Context
+    settings: Store<SidebarSettings>
+    updateSettings: UpdateSettings
     sessionID: () => string
-    theme: TuiThemeCurrent
     version: string
 }) {
     const [sessions, setSessions] = createSignal<LoadState<SessionTreeNode[]>>({ status: "unknown" })
     const [teams, setTeams] = createSignal<LoadState<TeamSummary[]>>({ status: "unknown" })
-    // Persist collapsed state in kv — survives component remount when navigating
-    // to child sessions and back (sidebar unmounts/remounts)
-    const [collapsed, setCollapsed] = createSignal<boolean>(
-        props.api.kv.get<boolean>("octeam_tasks_collapsed") ?? true
-    )
-    const [teamsCollapsed, setTeamsCollapsed] = createSignal<boolean>(
-        props.api.kv.get<boolean>("octeam_teams_collapsed") ?? false
-    )
+    // Collapsed state lives in the host-persisted settings store — it survives
+    // component remount when navigating to child sessions and back
+    // (sidebar unmounts/remounts).
+    const collapsed = () => props.settings.tasksCollapsed
+    const teamsCollapsed = () => props.settings.teamsCollapsed
     const [rootSessionId, setRootSessionId] = createSignal<string | null>(null)
 
-    const t = () => props.theme
-    const textColor = () => t()?.text ?? "#000000"
-    const textMuted = () => t()?.textMuted ?? "#6b7280"
+    const textColor = () => props.context.theme.text.base
+    const textMuted = () => props.context.theme.text.muted
 
     // Request generations guard against the last-write-wins race: concurrent
     // refreshes can resolve out of order, so a slow earlier call must not
@@ -49,7 +55,7 @@ export function SessionNavigatorSidebar(props: {
         try {
             const sid = rootSessionId()
             if (!sid) return
-            const children = await loadChildren(props.api, sid)
+            const children = await loadChildren(props.context, sid)
             if (gen !== refreshGeneration) return  // newer refresh started; discard stale result
             setSessions(children)
         } catch (err) {
@@ -66,7 +72,13 @@ export function SessionNavigatorSidebar(props: {
     const refreshTeams = async () => {
         const gen = ++refreshTeamsGeneration
         try {
-            const result = await loadTeams(props.api.state.path.directory, props.sessionID())
+            // The location is undefined until the TUI connects to a server.
+            const directory = props.context.location?.directory
+            if (!directory) {
+                setTeams({ status: "error", error: "no project location" })
+                return
+            }
+            const result = await loadTeams(directory, props.sessionID())
             if (gen !== refreshTeamsGeneration) return  // newer refresh started; discard stale result
             setTeams(result)
         } catch (err) {
@@ -103,10 +115,9 @@ export function SessionNavigatorSidebar(props: {
             refreshTeams()
 
             const unsubs = [
-                props.api.event.on("session.created", scheduleRefresh),
-                props.api.event.on("session.status", scheduleRefresh),
-                props.api.event.on("session.updated", scheduleRefresh),
-                props.api.event.on("session.deleted", scheduleRefresh),
+                props.context.data.on("session.created", scheduleRefresh),
+                props.context.data.on("session.status", scheduleRefresh),
+                props.context.data.on("session.deleted", scheduleRefresh),
             ]
 
             onCleanup(() => {
@@ -119,19 +130,19 @@ export function SessionNavigatorSidebar(props: {
     )
 
     const handleClick = (sessionId: string) => {
-        props.api.client.tui.selectSession({ sessionID: sessionId })
+        props.context.ui.router.navigate({ type: "session", sessionID: sessionId })
     }
 
     const toggleCollapse = () => {
-        const next = !collapsed()
-        setCollapsed(next)
-        props.api.kv.set("octeam_tasks_collapsed", next)
+        void props.updateSettings(draft => {
+            draft.tasksCollapsed = !draft.tasksCollapsed
+        })
     }
 
     const toggleTeamsCollapse = () => {
-        const next = !teamsCollapsed()
-        setTeamsCollapsed(next)
-        props.api.kv.set("octeam_teams_collapsed", next)
+        void props.updateSettings(draft => {
+            draft.teamsCollapsed = !draft.teamsCollapsed
+        })
     }
 
     // Per-team expand state: default collapsed (empty set = all collapsed).

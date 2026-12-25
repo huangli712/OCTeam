@@ -33,7 +33,7 @@ In short: OCTeam is not a smarter agent — it is the coordination layer that tu
 
 **Team.** A named group of up to 12 members (the `maxMembers` default; configurable per team). Each team has a leader session ("master") and a set of member sessions. Teams live in a storage scope: project-scope (`<dir>/.octeam`) or user-scope (`~/.octeam`).
 
-**Member.** A member is an OpenCode session with a role, system prompt, and optional model/agent configuration. Members can optionally run in isolated git worktrees.
+**Member.** A member is an OpenCode session with a role, system prompt, and optional model/agent configuration. Members can optionally work in an isolated git worktree. Member sessions are children of their leader session and share its directory (OpenCode V2 has no per-session directory): for a `worktree: true` member the worktree is created as before, the host's file-edit tools are confined to it through session permission rules (plus `/tmp`), and the member is told the worktree path in its role prompt. Shell commands are not path-restricted — members are instructed to run them inside the worktree.
 
 **Master-only orchestration.** Only the team's leader session starts workflows. Other sessions call tools like `team_done`, `team_send_message`, and `team_task_*`.
 
@@ -61,13 +61,18 @@ OCTeam is distributed as an npm package (`octeam`). Install it in three steps:
    tar -xzf octeam-<version>.tgz
    ```
 
-3. **Install** the extracted directory with the opencode CLI:
+3. **Register** the extracted directory as an OpenCode V2 plugin in `opencode.json`. Use the object form when you want plugin options such as the storage scope:
 
-   ```
-   opencode plugin install ./octeam-<version>
+   ```json
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "plugins": [
+       { "package": "./octeam-<version>", "options": { "scope": "user" } }
+     ]
+   }
    ```
 
-OCTeam registers as an `oc-plugin` with two entrypoints (server + TUI sidebar). Peer dependencies (`@opencode-ai/plugin` >=1.4.7, `@opencode-ai/sdk` >=1.4.7, `@opentui/solid` >=0.1.99, `solid-js` >=1.9.0) are resolved by OpenCode's plugin host.
+   `"plugins": ["./octeam-<version>"]` installs with the default project scope. OCTeam ships two entrypoints (server + TUI sidebar), resolved from the package's `./server` and `./tui` exports. It depends on `@opencode/plugin`; the TUI part uses the `@opentui/core`, `@opentui/solid`, and `solid-js` packages provided by the OpenCode TUI host.
 
 ## Configuration
 
@@ -101,7 +106,7 @@ OCTeam registers nine built-in subagents — `oct-oracle`, `oct-librarian`, `oct
 }
 ```
 
-Recognized user-tunable fields: `model`, `variant`, `temperature`, `top_p`, `color`, `steps`, `maxSteps`, and `hidden`. Everything security-critical — `mode`, `prompt`, `description`, and `permission` — always comes from OCTeam's hardened presets and cannot be overridden from user config; user permission entries are honored only where they tighten the preset.
+The host applies your `model` (with `variant`), `color`, `steps`, `hidden`, `description`, and `mode` entries on top of OCTeam's definitions, so you can pin models and tune presentation; keep `mode` at `subagent`, which is how OCTeam registers its agents. The system prompt and the permission rules always come from OCTeam's hardened presets: `system` and `permissions` entries for an `oct-*` name are not applied.
 
 Agents without an explicit entry fall back to the configured default `model`, then to the leader session's model. To use these agents, pass one as a member's `agent` when creating a team (`team_create`) or adding a member (`team_add_member`).
 

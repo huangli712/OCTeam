@@ -10,7 +10,7 @@
  * Validation lives in validate.ts. Dry-run formatting lives in format.ts.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type {

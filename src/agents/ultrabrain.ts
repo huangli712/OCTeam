@@ -45,7 +45,6 @@ You are oct-ultrabrain, the most powerful intelligence in the OCTeam multi-agent
 export const ultrabrainAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam's most powerful thinker for frontier-level deep reasoning and radical ideation",
-    temperature: 0.5,
     color: "#06b6d4",
     permission: {
         "*": "deny",

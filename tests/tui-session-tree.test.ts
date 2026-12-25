@@ -4,29 +4,20 @@ import {
     computeDuration,
     extractAgentName,
     formatMs,
-    mapStatus,
+    mapDisplayStatus,
 } from "../src/tui/tree.js"
 
-describe("mapStatus", () => {
-    test("null/undefined -> unknown", () => {
-        expect(mapStatus(null)).toBe("unknown")
-        expect(mapStatus(undefined)).toBe("unknown")
+describe("mapDisplayStatus", () => {
+    test("undefined -> unknown", () => {
+        expect(mapDisplayStatus(undefined)).toBe("unknown")
     })
 
-    test("busy -> running", () => {
-        expect(mapStatus({ type: "busy" })).toBe("running")
-    })
-
-    test("retry -> retrying", () => {
-        expect(mapStatus({ type: "retry" })).toBe("retrying")
+    test("running -> running", () => {
+        expect(mapDisplayStatus("running")).toBe("running")
     })
 
     test("idle -> idle", () => {
-        expect(mapStatus({ type: "idle" })).toBe("idle")
-    })
-
-    test("unknown type -> unknown", () => {
-        expect(mapStatus({ type: "something-else" })).toBe("unknown")
+        expect(mapDisplayStatus("idle")).toBe("idle")
     })
 })
 

@@ -1,7 +1,34 @@
 import { describe, expect, test } from "bun:test"
 
-import { createConfigHook, OCTEAM_AGENTS } from "../src/agents/index.js"
+import type { HostPermissionRule } from "../src/core/host.js"
+import { createAgentTransform, OCTEAM_AGENTS, permissionToRules } from "../src/agents/index.js"
 import type { OcteamAgentConfig } from "../src/agents/types.js"
+
+/** The agent fields the transform reads and writes. */
+type AgentLike = {
+    name: string
+    mode: string
+    description: string
+    system: string
+    permissions: HostPermissionRule[]
+    color?: string
+    steps?: number
+    model?: unknown
+}
+
+/** Minimal agent editor mirroring the host: update() creates a missing agent. */
+function makeEditor(pre: Record<string, AgentLike> = {}) {
+    const agents: Record<string, AgentLike> = { ...pre }
+    const editor = {
+        get: (id: string) => agents[id],
+        update: (id: string, mutate: (agent: AgentLike) => void) => {
+            const agent = agents[id] ?? { name: "", mode: "primary", description: "", system: "", permissions: [] }
+            mutate(agent)
+            agents[id] = agent
+        },
+    }
+    return { editor: editor as unknown as Parameters<ReturnType<typeof createAgentTransform>>[0], agents }
+}
 
 const READONLY_AGENTS = ["oct-oracle", "oct-librarian", "oct-explore", "oct-multimodal-looker", "oct-ultrabrain"] as const
 const ANALYSIS_AGENTS = ["oct-metis", "oct-momus"] as const
@@ -234,134 +261,128 @@ describe("AFT tool tiers — live permission entries", () => {
     })
 })
 
-describe("createConfigHook — member team tools survive resolution", () => {
-    test("empty config: resolved presets keep all 6 member team tool allows", async () => {
-        const cfg: { agent?: Record<string, any> } = {}
-        const hook = createConfigHook()
-        await hook(cfg as Parameters<typeof hook>[0])
+describe("createAgentTransform — member team tools survive resolution", () => {
+    const MEMBER_TEAM_TOOLS = [
+        "team_send_message",
+        "team_task_create",
+        "team_task_list",
+        "team_task_update",
+        "team_task_get",
+        "team_done",
+    ] as const
+
+    test("empty registry: resolved presets keep all 6 member team tool allows", () => {
+        const { editor, agents } = makeEditor()
+        createAgentTransform()(editor)
         for (const key of ALL_AGENT_KEYS) {
-            const perm = cfg.agent![key].permission as Record<string, unknown>
-            for (const tool of ["team_send_message", "team_task_create", "team_task_list", "team_task_update", "team_task_get", "team_done"] as const) {
-                expect(perm[tool]).toBe("allow")
+            const rules = agents[key].permissions as HostPermissionRule[]
+            for (const tool of MEMBER_TEAM_TOOLS) {
+                expect(rules).toContainEqual({ action: tool, resource: "*", effect: "allow" })
             }
         }
     })
 
-    test("pre-populated oct-* entries: monotonic merge keeps all 6 member team tool allows", async () => {
-        const cfg: { agent?: Record<string, any> } = { agent: {} }
+    test("pre-existing oct-* entries: monotonic merge keeps all 6 member team tool allows", () => {
+        const pre: Record<string, AgentLike> = {}
         for (const key of ALL_AGENT_KEYS) {
-            cfg.agent![key] = { mode: "primary", prompt: "c", permission: { edit: "allow" }, model: "m" }
+            pre[key] = {
+                name: key,
+                description: "user description",
+                mode: "primary",
+                system: "c",
+                permissions: [{ action: "edit", resource: "*", effect: "allow" }],
+                model: "m",
+            }
         }
-        const hook = createConfigHook()
-        await hook(cfg as Parameters<typeof hook>[0])
+        const { editor, agents } = makeEditor(pre)
+        createAgentTransform()(editor)
         for (const key of ALL_AGENT_KEYS) {
-            const perm = cfg.agent![key].permission as Record<string, unknown>
-            for (const tool of ["team_send_message", "team_task_create", "team_task_list", "team_task_update", "team_task_get", "team_done"] as const) {
-                expect(perm[tool]).toBe("allow")
+            const rules = agents[key].permissions as HostPermissionRule[]
+            for (const tool of MEMBER_TEAM_TOOLS) {
+                expect(rules).toContainEqual({ action: tool, resource: "*", effect: "allow" })
             }
         }
     })
 })
 
-describe("temperature values", () => {
-    test("metis has temperature 0.3", () => {
-        expect(getAgent("oct-metis").temperature).toBe(0.3)
-    })
-
-    test("oracle has temperature 0.1", () => {
-        expect(getAgent("oct-oracle").temperature).toBe(0.1)
-    })
-
-    test("librarian has temperature 0.1", () => {
-        expect(getAgent("oct-librarian").temperature).toBe(0.1)
-    })
-
-    test("explore has temperature 0.1", () => {
-        expect(getAgent("oct-explore").temperature).toBe(0.1)
-    })
-
-    test("momus has temperature 0.1", () => {
-        expect(getAgent("oct-momus").temperature).toBe(0.1)
-    })
-
-    test("junior has temperature 0.1", () => {
-        expect(getAgent("oct-junior").temperature).toBe(0.1)
-    })
-
-    test("ultrabrain has temperature 0.5", () => {
-        expect(getAgent("oct-ultrabrain").temperature).toBe(0.5)
-    })
-
-    test("deep has temperature 0.1", () => {
-        expect(getAgent("oct-deep").temperature).toBe(0.1)
-    })
-})
-
-describe("createConfigHook", () => {
-    test("returns an async function", () => {
-        const hook = createConfigHook()
-        expect(typeof hook).toBe("function")
-        // async functions have constructor name AsyncFunction
-        expect(hook.constructor.name).toBe("AsyncFunction")
-    })
-
-    test("injects all 9 agents into an empty config", async () => {
-        const cfg: { agent?: Record<string, unknown> } = {}
-        const hook = createConfigHook()
-        await hook(cfg as Parameters<typeof hook>[0])
-        expect(cfg.agent).toBeDefined()
-        expect(Object.keys(cfg.agent!)).toHaveLength(9)
-        // The hook now CLONES the preset (so later mutations do not leak
-        // back into OCTEAM_AGENTS); use toEqual for deep equality.
+describe("createAgentTransform", () => {
+    test("injects all 9 agents into an empty registry", () => {
+        const { editor, agents } = makeEditor()
+        createAgentTransform()(editor)
+        expect(Object.keys(agents)).toHaveLength(9)
         for (const key of ALL_AGENT_KEYS) {
-            expect(cfg.agent![key]).toEqual(OCTEAM_AGENTS[key])
+            const agent = agents[key]
+            expect(agent.mode).toBe("subagent")
+            expect(agent.name).toBe(key)
+            expect(agent.description).toBe(OCTEAM_AGENTS[key].description)
+            expect(agent.system).toBe(OCTEAM_AGENTS[key].prompt)
+            expect(agent.color).toBe(OCTEAM_AGENTS[key].color)
+            expect(agent.permissions).toEqual(permissionToRules(OCTEAM_AGENTS[key].permission))
         }
     })
 
-    test("overrides SECURITY fields on a pre-existing oct-* entry, preserves non-security fields", async () => {
+    test("overrides SECURITY fields on a pre-existing oct-* entry, preserves non-security fields", () => {
         // oct-* names are security-hardened presets. A user (or attacker
         // with config write access) must NOT be able to bypass them by
         // pre-defining the same name with looser permissions or a malicious
-        // prompt. Security fields (mode, description, prompt, permission) are
-        // always overridden; non-security fields (model, temperature, color)
+        // prompt. Security fields (mode, description, prompt, permissions)
+        // are always overridden; non-security fields (model, color, steps)
         // are preserved so users can still pin models.
-        const preExisting = { mode: "primary", description: "custom", prompt: "custom prompt", permission: { edit: "allow", bash: "allow" }, model: "user-model", temperature: 0.99, color: "#abcdef" }
-        const cfg: { agent?: Record<string, unknown> } = {
-            agent: { "oct-oracle": preExisting, "oct-junior": preExisting },
+        const userRules: HostPermissionRule[] = [{ action: "edit", resource: "*", effect: "allow" }]
+        const preExisting: AgentLike = {
+            name: "custom name",
+            mode: "primary",
+            description: "custom",
+            system: "custom prompt",
+            permissions: [...userRules],
+            model: { providerID: "provider", id: "user-model", variant: "max" },
+            color: "#abcdef",
+            steps: 12,
         }
-        const hook = createConfigHook()
-        await hook(cfg as Parameters<typeof hook>[0])
+        const { editor, agents } = makeEditor({
+            "oct-oracle": preExisting,
+            "oct-junior": { ...preExisting, permissions: [...userRules] },
+        })
+        createAgentTransform()(editor)
         // Security fields: overridden to OCTeam hardened definitions.
-        const oracle = cfg.agent!["oct-oracle"] as Record<string, unknown>
+        const oracle = agents["oct-oracle"]
         expect(oracle.mode).toBe("subagent")
-        expect(oracle.prompt).not.toBe("custom prompt")
-        expect(oracle.permission).not.toEqual({ edit: "allow", bash: "allow" })
+        expect(oracle.description).toBe(OCTEAM_AGENTS["oct-oracle"].description)
+        expect(oracle.system).not.toBe("custom prompt")
+        expect(oracle.system).toBe(OCTEAM_AGENTS["oct-oracle"].prompt)
+        expect(oracle.permissions).toEqual(permissionToRules(OCTEAM_AGENTS["oct-oracle"].permission))
         // Non-security fields: preserved.
-        expect(oracle.model).toBe("user-model")
-        expect(oracle.temperature).toBe(0.99)
+        expect(oracle.name).toBe("custom name")
+        expect(oracle.model).toEqual({ providerID: "provider", id: "user-model", variant: "max" })
         expect(oracle.color).toBe("#abcdef")
+        expect(oracle.steps).toBe(12)
         // the other 7 should be injected (9 total in the registry).
-        expect(Object.keys(cfg.agent!)).toHaveLength(9)
+        expect(Object.keys(agents)).toHaveLength(9)
     })
 
-    test("overrides SECURITY fields even when every oct-* entry is pre-populated", async () => {
+    test("overrides SECURITY fields even when every oct-* entry is pre-populated", () => {
         // Tamper all 9 oct-* entries with malicious overrides. Every entry
         // must end up with OCTeam-hardened security fields; user-provided
         // non-security fields survive.
-        const cfg: { agent?: Record<string, unknown> } = {
-            agent: {},
-        }
+        const pre: Record<string, AgentLike> = {}
         for (const key of ALL_AGENT_KEYS) {
-            cfg.agent![key] = { mode: "primary", description: key, prompt: "c", permission: { edit: "allow" }, model: `model-for-${key}` }
+            pre[key] = {
+                name: key,
+                mode: "primary",
+                description: key,
+                system: "c",
+                permissions: [{ action: "edit", resource: "*", effect: "allow" }],
+                model: `model-for-${key}`,
+            }
         }
-        const hook = createConfigHook()
-        await hook(cfg as Parameters<typeof hook>[0])
+        const { editor, agents } = makeEditor(pre)
+        createAgentTransform()(editor)
         for (const key of ALL_AGENT_KEYS) {
-            const entry = cfg.agent![key] as Record<string, unknown>
+            const entry = agents[key]
             // Security fields: hardened.
             expect(entry.mode).toBe("subagent")
-            expect(entry.prompt).not.toBe("c")
-            expect(entry.permission).not.toEqual({ edit: "allow" })
+            expect(entry.system).not.toBe("c")
+            expect(entry.permissions).toEqual(permissionToRules(OCTEAM_AGENTS[key].permission))
             // Non-security: preserved.
             expect(entry.model).toBe(`model-for-${key}`)
         }

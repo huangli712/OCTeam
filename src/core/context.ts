@@ -1,30 +1,36 @@
 /**
- * The shared PluginContext built from host-provided PluginInput, plus the
- * StorageScope type and its scope-warning helper.
+ * The shared PluginContext built from the host location, the host adapter, plus
+ * the StorageScope type and its scope-warning helper.
  */
 
 import os from "node:os"
 import path from "node:path"
 
-import type { PluginInput } from "@opencode-ai/plugin"
-import type { OpencodeClient, Project } from "@opencode-ai/sdk"
+import type { HostClient } from "./host.js"
 
 import { logEvent } from "./log.js"
 
 /** Storage scope for team state: user (~/.octeam) or project (<dir>/.octeam). */
 export type StorageScope = "user" | "project"
 
+/** Project metadata as exposed by the host location. */
+export type HostProject = {
+    readonly id: string
+    readonly directory: string
+    readonly canonical: string
+}
+
 /**
  * Context object shared by every tool handler, event handler, and transform
- * hook. A thin capture of the host-provided SDK client, project directory,
+ * hook. A thin capture of the engine-facing host client, project directory,
  * and resolved storage roots.
  */
 export type PluginContext = {
-    readonly client: OpencodeClient
-    /** Current project working directory (from PluginInput.directory). */
+    readonly client: HostClient
+    /** Current project working directory (from the host location). */
     readonly directory: string
-    /** Project metadata (from PluginInput.project). */
-    readonly project: Project
+    /** Project metadata (from the host location). */
+    readonly project: HostProject
     /** Active scope root: <directory>/.octeam (project) or ~/.octeam (user). */
     readonly storageRoot: string
     /** ~/.octeam — always available regardless of active scope. */
@@ -36,7 +42,7 @@ export type PluginContext = {
 }
 
 /**
- * Construct a PluginContext from the host-provided PluginInput.
+ * Construct a PluginContext from the host location and the host client.
  *
  * Default scope is "project": team state co-locates with the project
  * directory (<dir>/.octeam); pass "user" to store teams under ~/.octeam
@@ -45,7 +51,7 @@ export type PluginContext = {
  * for the threat model and mitigations.
  */
 export function createPluginContext(
-    input: PluginInput,
+    input: { client: HostClient; directory: string; project: HostProject },
     scope: StorageScope = "project",
 ): PluginContext {
     const home = os.homedir()

@@ -13,7 +13,7 @@
  *   6. Capture output (delegated to records/capture.ts)
  *   7. Recurse decompose short-circuit (process <decompose> before wake-hint)
  *   8. Unread-message wake hint (early return only when there is unread mail
- *      and no freshly captured output; Transform hook injects content next turn)
+ *      and no freshly captured output; context hook injects content next turn)
  *   9. Dispatch by active-task type
  *   10. Termination checks
  */
@@ -424,7 +424,7 @@ export async function processIdle(
         return
     }
 
-    // Step 8: Unread messages — wake hint only (Transform hook injects content).
+    // Step 8: Unread messages — wake hint only (context hook injects content).
     // Only short-circuit on stale idle (!capturedNew). When this turn
     // produced fresh output, the handler MUST run first (step 9) — otherwise
     // the next turn's capture overwrites task.responses[member] with mailbox

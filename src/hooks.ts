@@ -1,19 +1,18 @@
 /**
- * Hook factories + sweep timer. These adapt the orchestration core
- * (processIdle, handleStatusEvent) and the mailbox drain (Transform hook) into
- * the OpenCode Hooks.event / experimental.chat.messages.transform signatures,
- * and run a periodic sweep timer that babysits busy teams (missed-idle
- * reconciliation, termination enforcement). Crash recovery on startup lives in
+ * Hook handlers + sweep timer. These adapt the orchestration core
+ * (processIdle, handleStatusEvent) and the mailbox drain (session `context`
+ * hook) to the OpenCode V2 plugin API: the event handler consumes the
+ * { type, properties } events translated by core/host.ts, the context hook
+ * injects unread mailbox messages into member model requests, and a periodic
+ * sweep timer babysits busy teams (missed-idle reconciliation, termination
+ * enforcement). Crash recovery on startup lives in
  * orchestration/lifecycle/reconcile.ts.
  */
-
-import type { Hooks } from "@opencode-ai/plugin"
 
 import type { PluginContext } from "./core/context.js"
 import type { MemberState } from "./core/types.js"
 import {
     logEvent,
-    logger,
     logSwallowed
 } from "./core/log.js"
 import { 
@@ -29,10 +28,7 @@ import { checkTermination } from "./orchestration/lifecycle/termination.js"
 import { finishRun } from "./orchestration/control/completion.js"
 import { handleSignoffIdle } from "./orchestration/control/signoff.js"
 import { recordEvent } from "./orchestration/records/events.js"
-import {
-    asSdkMessages,
-    extractSessionStatusEntry
-} from "./orchestration/protocol/output.js"
+import { extractSessionStatusEntry } from "./orchestration/protocol/output.js"
 import type { Team } from "./state/store.js"
 import {
     activeTeams,
@@ -65,34 +61,15 @@ const SAVE_MAX_ATTEMPTS = 3
 /** Backoff between persistTeamState retry attempts. */
 const SAVE_BACKOFF_MS = 100
 
-/** TTL for compacting flags; bounds a stuck flag if compaction aborts
- *  before transform. */
-const COMPACTING_FLAG_TTL_MS = 15_000
-
-/** Max tracked compacting flags; insert-time eviction enforces it (see below). */
-const COMPACTING_MAP_CAP = 256
-
-/** Per-session count of mailbox injections ACKed by the transform hook
+/** Per-session count of mailbox injections ACKed by the context hook
  *  (the ACK happens before the downstream LLM turn). Retain enough
  *  in-process state to count explicit session.error turns that can no
  *  longer redeliver their injected mailbox messages. */
 const earlyAckedMessageCountBySession = new Map<string, number>()
 
-/** Cumulative count of mailbox turns dropped after transform ACK, since
- *  plugin startup. */
+/** Cumulative count of mailbox turns dropped after the injection hook ACKed
+ *  them, since plugin startup. */
 let droppedMailboxTurnsSinceStartup = 0
-
-/**
- * Compaction-context suppression. The `experimental.chat.messages.transform`
- * hook fires both on live prompt turns AND during session compaction (where it
- * receives a structuredClone of the head messages — see decompiled trigger site).
- * Injecting into the clone is lost, but pollMailbox+ackMessages have REAL side
- * effects → silent message loss. We can't distinguish the two from input (`{}`),
- * so we mark a session as "compacting" via the experimental.session.compacting
- * hook and consume-once-skip the very next transform for it. TTL bounds a stuck
- * flag (if compaction aborts before transform) to a single delayed turn.
- */
-const compacting = new Map<string, number>() // sessionID -> expiresAt
 
 /** Narrow an unknown SDK event into a type+properties shape, or null. */
 function narrowSdkEvent(event: unknown): { type?: string; properties?: Record<string, unknown> } | null {
@@ -106,22 +83,18 @@ function narrowSdkEvent(event: unknown): { type?: string; properties?: Record<st
     }
 }
 
-/** Safely extract a string sessionID from an SDK event's properties or top-level id.
- * SDK events come in multiple shapes across versions:
- *   - v1 / common: properties.sessionID
- *   - session.deleted (current SDK): properties.info.id
- *   - top-level id (fallback)
- * Read each in order so a session deletion does not silently leak the team
- * directory and master authorization index. */
+/** Safely extract a string sessionID from a host event's properties or top-level id.
+ * core/host.ts hands session.deleted over as properties.sessionID; the
+ * properties.info.id and top-level id reads stay as defensive fallbacks for
+ * other event shapes. Reading each in order means a session deletion never
+ * silently leaks the team directory and master authorization index. */
 function sdkEventSessionID(event: unknown): string | undefined {
     const narrowed = narrowSdkEvent(event)
     if (!narrowed) return undefined
     const fromProps = narrowed.properties?.sessionID
     if (typeof fromProps === "string" && fromProps) return fromProps
-    // The current SDK's session.deleted event places the id at
-    // properties.info.id (not properties.sessionID). Without this branch the
-    // deletion handler never fires and team directories + master authorization
-    // leak across plugin restarts.
+    // Defensive fallback for event shapes that place the id at
+    // properties.info.id instead of properties.sessionID.
     const fromInfo = narrowed.properties?.info
     if (typeof fromInfo === "object" && fromInfo !== null) {
         const infoId = (fromInfo as Record<string, unknown>).id
@@ -182,52 +155,16 @@ function masterPseudoMember(): MemberState & { isMaster: true } {
 }
 
 /**
- * Marks a session as currently compacting. Registered under
- * experimental.session.compacting in server init. The transform hook consumes
- * this flag once to skip the compaction-clone turn.
- */
-export function createCompactingHook(): NonNullable<Hooks["experimental.session.compacting"]> {
-    return async input => {
-        const sid = typeof input === "object" && input !== null
-            ? (input as Record<string, unknown>).sessionID
-            : undefined
-        if (typeof sid === "string" && sid) {
-            // Enforce COMPACTING_MAP_CAP on insert: evict expired entries
-            // first, then the oldest entry if still at capacity.
-            if (compacting.size >= COMPACTING_MAP_CAP) {
-                const now = Date.now()
-                for (const [k, exp] of compacting) {
-                    if (now >= exp) compacting.delete(k)
-                    if (compacting.size < COMPACTING_MAP_CAP) break
-                }
-                // If the map remains at capacity, evict the oldest entry. A
-                // still-valid eviction can cause message loss, so log it at
-                // error level. The 256-entry cap keeps this path rare.
-                if (compacting.size >= COMPACTING_MAP_CAP) {
-                    const oldest = [...compacting.entries()].sort((a, b) => a[1] - b[1])[0]
-                    if (oldest) {
-                        const stillValid = Date.now() < oldest[1]
-                        if (stillValid) {
-                            logger.error(
-                                "compacting flag map at CAP; evicting still-valid flag — possible message loss",
-                                { sessionID: oldest[0], cap: COMPACTING_MAP_CAP },
-                            )
-                        }
-                        compacting.delete(oldest[0])
-                    }
-                }
-            }
-            compacting.set(sid, Date.now() + COMPACTING_FLAG_TTL_MS)
-        }
-    }
-}
-
-/**
  * The single event handler. Filters by event.type, resolves the
  * session to a team member, and runs processIdle under the team mutex. Master
  * sessions are resolved as synthetic members so their queued results drain.
+ *
+ * `event` is the { type, properties } view of a host event produced by
+ * translateHostEvent (core/host.ts): session.execution.succeeded arrives as
+ * session.idle, and session.execution.failed / .interrupted both arrive as
+ * session.error.
  */
-export function createEventHandler(ctx: PluginContext): NonNullable<Hooks["event"]> {
+export function createEventHandler(ctx: PluginContext): (input: { event: unknown }) => Promise<void> {
     return async ({ event }) => {
         const narrowed = narrowSdkEvent(event)
         const type = narrowed?.type
@@ -460,12 +397,19 @@ export function createEventHandler(ctx: PluginContext): NonNullable<Hooks["event
     }
 }
 
+/** A model-request message as the host's session `context` hook passes it. */
+export type ContextHookMessage = {
+    role?: string
+    content?: unknown
+    [key: string]: unknown
+}
+
 /**
- * Transform hook (Layer 3 of the three-layer communication model). On each chat turn for a team member,
- * atomically poll-and-reserve its mailbox and inject unread messages as a
- * synthetic text part on the last user message (or, when no user message
- * exists, on the last message of any role). Uses the same reservation
- * protocol as the master drain path.
+ * Session `context` hook (Layer 3 of the three-layer communication model). Before each member model request,
+ * atomically poll-and-reserve its mailbox and inject unread messages as a text
+ * part on the last user message (or, when no user message exists, on the last
+ * message of any role). Uses the same reservation protocol as the master drain
+ * path.
  *
  * Known limitation: ACK commits before the downstream LLM turn runs. If
  * that turn fails, injected messages cannot be re-delivered, so this boundary
@@ -473,20 +417,16 @@ export function createEventHandler(ctx: PluginContext): NonNullable<Hooks["event
  * a cumulative dropped-turn counter; process crashes before an error event are
  * not observable. A full fix requires durable cross-hook pending-ACK state.
  *
- * The SDK types this hook's `input` as `{}` and passes `{}` at both trigger
- * sites. Each message carries a required `info.sessionID`, so the hook reads
- * the session ID from `output.messages`; all messages in one transform call
- * belong to the same session.
+ * The host runs this hook for primary model requests only; compaction requests
+ * go through the separate `compaction` hook, so no compaction guard is needed.
+ * The session ID comes with the hook input; all messages in one call belong to
+ * that session.
  */
-export function createTransformHook(
+export function createContextHook(
     ctx: PluginContext,
-): NonNullable<Hooks["experimental.chat.messages.transform"]> {
-    return async (_input, output) => {
-        // Read sessionID from the messages (input is `{}`). All messages in a
-        // single transform call share one sessionID.
-        const messages = asSdkMessages(output.messages)
-        const sessionID = messages.find(m => m.info?.sessionID)?.info?.sessionID
-        if (!sessionID) return
+): (input: { sessionID: string; messages: ContextHookMessage[] }) => Promise<void> {
+    return async input => {
+        const { sessionID, messages } = input
 
         try {
             const member = await resolveTeamMember(ctx.storageRoot, sessionID)
@@ -497,15 +437,6 @@ export function createTransformHook(
             // to avoid inline-injecting team results into the user's interactive turn.
             if (member.isMaster) return
 
-            // Compaction guard. This hook also fires on a structuredClone of the
-            // head during compaction — injecting there is lost, but pollMailbox +
-            // ackMessages have real side effects → silent message loss. Consume the
-            // compacting flag once and skip the clone turn (TTL bounds a stuck flag).
-            const deadline = compacting.get(sessionID)
-            if (deadline !== undefined) {
-                compacting.delete(sessionID) // consume-once: next live transform proceeds
-                if (Date.now() < deadline) return
-            }
             const unread = await pollMailbox(member.directory, member.name)
             if (unread.length === 0) return
 
@@ -555,23 +486,26 @@ export function createTransformHook(
             if (toInject.length > 0) {
                 const injection = formatMailboxInjection(toInject, activeRunIdForAuth, member.directory)
 
-                // Append the injection as a synthetic text part to an existing message
-                // (prefer the last user message) rather than fabricating a partial Message
-                // object. A hand-rolled { info: { role } } is missing required Message fields
-                // and risks crashing the host renderer / token accounting.
+                // Append the injection to an existing message (prefer the last
+                // user message) rather than fabricating a partial message object,
+                // which would be missing fields the host requires.
                 let targetIdx = -1
                 for (let i = messages.length - 1; i >= 0; i--) {
-                    if (messages[i]?.info?.role === "user") {
+                    if (messages[i]?.role === "user") {
                         targetIdx = i
                         break
                     }
                 }
                 if (targetIdx === -1) targetIdx = messages.length - 1
-                if (targetIdx < 0) return // nothing to attach to; leave reserved for retry (do NOT ack)
-                const target = messages[targetIdx]
-                const parts = (target.parts = target.parts ?? [])
-                const injectedPart = { type: "text" as const, text: injection, synthetic: true }
-                parts.push(injectedPart)
+                const target = targetIdx >= 0 ? messages[targetIdx] : undefined
+                if (!target || !Array.isArray(target.content)) {
+                    return // nothing to attach to; leave reserved for retry (do NOT ack)
+                }
+                // Replace the content array on the message object so the host's
+                // model request sees the injection; previousContent is kept for rollback.
+                const previousContent = target.content as unknown[]
+                const injectedPart = { type: "text" as const, text: injection }
+                target.content = [...previousContent, injectedPart]
 
                 // ACK the full reserved set inside the injection
                 // block. If the batch partially commits, retain only messages
@@ -583,7 +517,7 @@ export function createTransformHook(
                     ? unread.filter(m => m.kind !== "directive")
                     : unread
                 if (toAck.length === 0) {
-                    parts.pop()
+                    target.content = previousContent
                 } else try {
                     await ackMessages(member.directory, member.name, toAck)
                     earlyAckedMessageCountBySession.set(
@@ -602,7 +536,7 @@ export function createTransformHook(
                         )
                     }
                     if (acknowledgedInjection.length === 0) {
-                        parts.pop()
+                        target.content = previousContent
                     } else {
                         injectedPart.text = formatMailboxInjection(
                             acknowledgedInjection,
@@ -626,10 +560,10 @@ export function createTransformHook(
                 }
             }
         } catch (err) {
-            // The transform hook runs inside the user's interactive turn. An
-            // unhandled rejection here crashes that turn. Swallow and log so
+            // The context hook runs inside the user's interactive turn. An
+            // unhandled rejection here fails that model request. Swallow and log so
             // mailbox injection failures never break the host chat experience.
-            logSwallowed(ctx, "transform hook failed", err, { sessionID })
+            logSwallowed(ctx, "context hook failed", err, { sessionID })
         }
     }
 }
@@ -844,12 +778,6 @@ export function startSweepTimer(ctx: PluginContext): { stop: () => void } {
     const scheduleSweep = (): NodeJS.Timeout => setTimeout(async () => {
         if (stopped) return
         try {
-            // Periodic cleanup of expired compacting flags so sessions
-            // deleted without a transform do not leak entries.
-            const now = Date.now()
-            for (const [sid, exp] of compacting) {
-                if (now >= exp) compacting.delete(sid)
-            }
             // Bound the status API call so a hung request does not block timeout
             // detection, retry escalation, or stale-resource recovery for all teams.
             const SWEEP_STATUS_TIMEOUT_MS = 10_000

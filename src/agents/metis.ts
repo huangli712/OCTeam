@@ -55,7 +55,6 @@ You are oct-metis, the pre-planning consultant in the OCTeam multi-agent system.
 export const metisAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam pre-planning consultant",
-    temperature: 0.3,
     color: "#a855f7",
     // Put "*" first so explicit allows override regardless of host match order.
     // Nested task permissions restrict delegation to the allowed agents.

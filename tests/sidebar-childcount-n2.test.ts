@@ -88,8 +88,9 @@ describe("loadChildren childCount must not scan allSessions per child (finding: 
         const listQueries: Array<{ directory?: string } | undefined> = []
         let listShouldFail = false
 
-        // Minimal TUI plugin API mock. messages() returns empty so duration is "";
-        // status() returns idle. list() returns the instrumented sessions.
+        // Minimal TUI plugin context mock. context() returns an empty history
+        // so duration is ""; data.session.status() returns idle; list()
+        // returns the instrumented sessions.
         const api = {
             client: {
                 session: {
@@ -98,15 +99,15 @@ describe("loadChildren childCount must not scan allSessions per child (finding: 
                         listQueries.push(query)
                         return { data: sessions }
                     },
-                    messages: async () => ({ data: [] }),
+                    context: async () => [],
                 },
             },
-            state: {
-                path: { directory },
+            data: {
                 session: {
-                    status: () => ({ type: "idle" }),
+                    status: () => "idle" as const,
                 },
             },
+            location: { directory },
         } as unknown as Parameters<typeof loadChildren>[0]
 
         // Reset reads AFTER setup (list() return etc. don't touch getters, but be

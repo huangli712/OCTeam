@@ -6,12 +6,14 @@ This document is the contributor-facing architecture overview: how the process, 
 
 ## Process and session model
 
-OCTeam runs inside the OpenCode host process and registers two `oc-plugin` entrypoints:
+OCTeam runs inside the OpenCode (V2) host process and ships two plugin entrypoints, resolved from the package's `./server` and `./tui` exports:
 
-- **`server`** (`src/server.ts`) — the composition root. It reads the storage scope from plugin options (`["octeam", { scope: "user" }]`; default `"project"`), builds the shared `PluginContext`, performs crash recovery (see [Startup and crash recovery](#startup-and-crash-recovery)), starts the background sweep timer, and wires the 42 tools plus the event, transform, compacting, and config hooks.
-- **`tui`** (`src/tui/index.tsx`) — the sidebar entrypoint. It renders team and member status by reading `.octeam` state straight from disk (project-scope teams of the current session only — user-scope `~/.octeam` teams are intentionally excluded from the sidebar); the TUI and server share the same process filesystem, so no IPC is needed.
+- **`server`** (`src/server.ts`) — the composition root. It reads the storage scope from plugin options (`{ "package": "octeam", "options": { "scope": "user" } }`; default `"project"`), builds the shared `PluginContext`, performs crash recovery (see [Startup and crash recovery](#startup-and-crash-recovery)), starts the background sweep timer, and registers the 42 tools, the nine `oct-*` agents, the session `context` hook, and the host event subscription. Unloading the plugin disposes every registration again.
+- **`tui`** (`src/tui/index.tsx`) — the sidebar entrypoint. It renders into the host's `sidebar.content` slot, showing team and member status by reading `.octeam` state straight from disk (project-scope teams of the current session only — user-scope `~/.octeam` teams are intentionally excluded from the sidebar); the TUI and server share the same process filesystem, so no IPC is needed.
 
-A team has exactly one master session (the session that created it) and up to `bounds.maxMembers` members, each a separate OpenCode session running a hardened `oct-*` agent (see [Security model](#security-model)). Only the master may start an orchestration, and at most one orchestration is active per team at a time.
+All host access from the server side goes through one adapter, `core/host.ts`. It implements the engine-facing `HostClient` (session create/prompt/abort/delete/history/status, agent lookup, logging) on top of the V2 plugin context, translates host events into the `{ type, properties }` shape the event handler consumes, and keeps the in-process session status map (V2 gives plugins no status query; the map is fed by execution and status events and by OCTeam's own prompts).
+
+A team has exactly one master session (the session that created it) and up to `bounds.maxMembers` members, each a separate child session of its leader running a hardened `oct-*` agent (see [Security model](#security-model)). V2 child sessions inherit the leader's directory, so a `worktree: true` member still gets its git worktree but works in it from the shared session: `spawnMemberSafely` passes session permission rules that confine the host's file-edit actions (`edit`, `aft_edit`, `aft_write`, `aft_apply_patch`) to the worktree path plus `/tmp`, and the role prompt names the path. Shell commands are not path-restricted. Only the master may start an orchestration, and at most one orchestration is active per team at a time.
 
 Session identity is resolved through an **in-memory session index** (`state/resolve.ts`): `sessionID → member` (1:1) and `sessionID → set of teams` for masters (1:many, with a single active-team pointer). The index is rebuilt once from trusted on-disk state at startup and never re-read per call, which is what makes disk-tampered `state.json` unable to grant master privileges in project scope (in user scope, a team whose `master.sentinel` is missing falls back to trusting the mutable `leadSessionId` with a warning — see `master.sentinel` below).
 
@@ -20,7 +22,8 @@ Session identity is resolved through an **in-memory session index** (`state/reso
 Dependencies flow in one direction, from foundational types up to the tool surface:
 
 ```
-core/             pure types (core/types/*), logging, roles, utils, PluginContext
+core/             pure types (core/types/*), logging, roles, utils, PluginContext,
+    |             host adapter (host.ts)
     |
 state/            paths, cross-process locks + atomic writes, team store,
     |             shared task list, session index, activation, worktrees
@@ -34,11 +37,11 @@ orchestration/    control/ (dispatch, approval, signoff, completion),
     |             records/ (run records, events, summaries, mermaid),
     |             workflow/ (the declarative workflow engine)
     |
-agents/           oct-* hardened agent presets + the config hook
+agents/           oct-* hardened agent presets + the agent transform
     |
-tools/            tool handlers exposed to OpenCode (lifecycle, modes, ...)
+tools/            tool handlers exposed to OpenCode (lifecycle, modes, ...) + compat.ts
     |
-hooks.ts + server.ts   event handler, sweep timer, transform hooks, composition
+hooks.ts + server.ts   event handler, context hook, sweep timer, composition
 ```
 
 Two side notes:
@@ -50,9 +53,9 @@ Two side notes:
 
 ```
 src/
-├── server.ts              composition root: PluginContext, crash recovery, hooks
-├── hooks.ts               event handler, sweep timer, transform/compacting hooks
-├── core/                   pure types, logging, roles, utils, PluginContext
+├── server.ts              composition root: PluginContext, crash recovery, registrations
+├── hooks.ts               event handler, session context hook, sweep timer
+├── core/                   pure types, logging, roles, utils, PluginContext, host adapter
 │   └── types/              team, task, messaging, orchestration, runs, workflow
 ├── state/                  paths, locks + atomic writes, store, tasks, resolve,
 │                           activation, naming, worktrees
@@ -68,6 +71,7 @@ src/
  │                           reasons (failure-reason builders)
 ├── tools/
 │   ├── index.ts            registry: createTools → the 42 tool map
+│   ├── compat.ts           tool factory (zod args) + host tool registration
 │   ├── schema.ts           shared tool-schema helpers
 │   ├── support.ts          shared tool helpers (defaults, auth guards)
 │   ├── lifecycle/          create, activate, add/remove, rename, delete, list, details, fixmember
@@ -76,7 +80,7 @@ src/
 │   ├── control/            cancel, resume, approve/reject, intervene, done, fixflow
 │   ├── query/              query, metrics, progress, results, result_get, run_dir, root_dir
 │   └── workflow/           engine, lower, validate, planner, format
-├── agents/                 oct-* hardened presets + config hook (index + one file per agent)
+├── agents/                 oct-* hardened presets + agent transform (index + one file per agent)
 └── tui/                    index.tsx, sidebar.tsx, teams.ts, tree.ts (read-only disk consumer)
 ```
 
@@ -107,7 +111,7 @@ Two state-layer mechanisms are worth understanding before touching the code:
 
 ## Orchestration runtime
 
-The engine is event-driven, not threaded: member sessions finish a turn, emit an idle event, and the event handler (`hooks.ts`) plus a background sweep timer drive the per-team locked state machine forward. All dispatches go through `promptAsync`; the event handler is the single top-level error catcher, so individual mode handlers do not wrap dispatch calls in their own try/catch.
+The engine is event-driven, not threaded: member sessions finish a turn, and the event handler (`hooks.ts`) plus a background sweep timer drive the per-team locked state machine forward. OpenCode 2.6.7 publishes no `session.idle` on its event stream, so `server.ts` subscribes to the `session.execution.*`, `session.retry.scheduled`, `session.status`, and `session.deleted` events and `core/host.ts` translates them: a succeeded execution is the idle signal, failed executions and interruptions OCTeam did not request become the `session.error` the handler processes (OCTeam's own aborts are noted in the adapter and dropped, since those flows reset the member themselves), a started execution or a scheduled retry becomes a `session.status` transition, and every transition is recorded in the in-process status map. All dispatches go through `promptAsync`; the event handler is the single top-level error catcher, so individual mode handlers do not wrap dispatch calls in their own try/catch.
 
 The twelve orchestration primitives (`orchestration/modes/`):
 
@@ -143,7 +147,7 @@ Run control is master-only and lives in `orchestration/control/` and `tools/cont
 
 ## Messaging plane
 
-Members and the master communicate through a per-team file mailbox (`messaging/mailbox.ts`): each recipient has a `*.jsonl` inbox; reads atomically reserve lines into `*.reserved/` and move them to `*.processed.jsonl` on ACK, truncating the inbox after reservation. A crash between reservation and ACK requeues the reserved lines, giving crash-safe at-least-once delivery (no loss; a redelivery is possible). Wake hints (`messaging/wake-hint.ts`) suggest which session to nudge next.
+Members and the master communicate through a per-team file mailbox (`messaging/mailbox.ts`): each recipient has a `*.jsonl` inbox; reads atomically reserve lines into `*.reserved/` and move them to `*.processed.jsonl` on ACK, truncating the inbox after reservation. A crash between reservation and ACK requeues the reserved lines, giving crash-safe at-least-once delivery (no loss; a redelivery is possible). Unread member messages are injected into the member's next model request by the session `context` hook (`hooks.ts` `createContextHook`), which the host runs for primary model requests only — compaction requests go through a separate host hook and are never injected. Wake hints (`messaging/wake-hint.ts`) suggest which session to nudge next.
 
 **Directive authentication** (`messaging/auth.ts`): the mailbox JSONL itself lives in member-writable `.octeam/` space and must be treated as forgeable. High-priority directives are therefore authenticated through a separate in-process registry that only the host plugin writes: at send time the authenticated content (`id`, `from`, `to`, `body`, `correlationId`) is recorded under a `(teamName, to, id)` key; at consumption the replayed mailbox line must match the registered content exactly, and each entry is one-shot (consumed on ACK, after which a replay is downgraded to a regular message). A forged or tampered mailbox line cannot satisfy this check. The registry is capped (512 entries, oldest-first eviction) and recipient-scoped so broadcast recipients authenticate independently.
 
@@ -155,7 +159,7 @@ Members and the master communicate through a per-team file mailbox (`messaging/m
 2. **Reconcile activation** — clear project-scope teams' `activatedAt` (user-scope teams are skipped deliberately: they may be legitimately active in sibling processes, so their persisted activation survives a restart of this process). Teams are never auto-activated for a scope this process owns; the user must `team_activate` explicitly.
 3. **Reconcile crashed teams** — release stale mailbox reservations (except those held by members persisted as `running`, which the crashed run's failure handling owns) and fail orchestrations left "busy" by a crashed process, making them resumable via `team_resume`.
 
-After startup, a background **sweep timer** (`hooks.ts` `startSweepTimer`) runs for the plugin's lifetime: it reaps stale task claims for active delegate/recurse runs (timestamp-based), checks file locks opportunistically on acquisition (stale zero-byte locks after a 1 s grace; dead-owner locks after the 30 s TTL), enforces termination conditions, and reconciles idle events the event handler might have missed.
+After startup, a background **sweep timer** (`hooks.ts` `startSweepTimer`) runs for the plugin's lifetime: it reaps stale task claims for active delegate/recurse runs (timestamp-based), checks file locks opportunistically on acquisition (stale zero-byte locks after a 1 s grace; dead-owner locks after the 30 s TTL), enforces termination conditions, and reconciles idle events the event handler might have missed (missed-idle candidates come from the in-process status map, so a session whose status this process never observed is not a candidate).
 
 ## Security model
 
@@ -165,7 +169,7 @@ After startup, a background **sweep timer** (`hooks.ts` `startSweepTimer`) runs 
 
 - **Mailbox authenticity.** See [Messaging plane](#messaging-plane). Mailbox lines are forgeable by design assumption; only directive *priority* is protected by the in-process authentication registry. Plain team messages remain unauthenticated — they carry no privilege.
 
-- **Hardened `oct-*` agent presets.** Every member role maps to an OCTeam agent preset (`agents/*.ts`, nine presets: `oct-oracle`, `oct-librarian`, `oct-explore`, `oct-metis`, `oct-momus`, `oct-multimodal-looker`, `oct-junior`, `oct-deep`, `oct-ultrabrain`); read-only roles carry explicit `deny` permissions on `edit`/`bash`/`webfetch` plus the structured write-tool family (`AFT_WRITE_TOOLS_DENY` in `agents/types.ts`: `aft_edit`, `aft_write`, `aft_apply_patch`, `aft_ast_replace`, `aft_refactor`, `aft_import`, `aft_move`, `aft_delete`, `aft_bash`, `lsp_rename`), and there is no path to a bare host agent like `build`. Tools are named explicitly rather than left to the `"*": "deny"` baseline because the host SDK may ignore the wildcard key — the same reason the member team tools are listed one by one. The matching read tiers (`AFT_READ_TOOLS_PERMISSION`, `AFT_DIAGNOSTICS_PERMISSION`) are live grants: the host injects the `aft_*`/`lsp_*` tools into member sessions and enforces the maps (allows surface a tool, denies hide it), and `lsp_rename` is classified as a write tool because it applies workspace edits. The agent is validated against the `OCTEAM_AGENTS` allowlist at every entry point (`team_create`, `team_add_member`, `team_fix_member`) and on disk reload (`isValidTeamState`), failing safe to `oct-oracle` (read-only) at dispatch. The config hook (`agents/index.ts`) force-overrides the security-critical fields (mode, prompt, description) of user-defined `oct-*` entries and merges permissions monotonically — user config can only *tighten* presets, never loosen them.
+- **Hardened `oct-*` agent presets.** Every member role maps to an OCTeam agent preset (`agents/*.ts`, nine presets: `oct-oracle`, `oct-librarian`, `oct-explore`, `oct-metis`, `oct-momus`, `oct-multimodal-looker`, `oct-junior`, `oct-deep`, `oct-ultrabrain`); read-only roles carry explicit `deny` permissions on `edit`/`bash`/`webfetch` plus the structured write-tool family (`AFT_WRITE_TOOLS_DENY` in `agents/types.ts`: `aft_edit`, `aft_write`, `aft_apply_patch`, `aft_ast_replace`, `aft_refactor`, `aft_import`, `aft_move`, `aft_delete`, `aft_bash`, `lsp_rename`), and there is no path to a bare host agent like `build`. Tools are named explicitly rather than left to the `"*": "deny"` baseline so the exact grant set of each preset is spelled out and test-locked — the same reason the member team tools are listed one by one. The matching read tiers (`AFT_READ_TOOLS_PERMISSION`, `AFT_DIAGNOSTICS_PERMISSION`) are live grants: the host injects the `aft_*`/`lsp_*` tools into member sessions and enforces the maps (allows surface a tool, denies hide it), and `lsp_rename` is classified as a write tool because it applies workspace edits. The agent is validated against the `OCTEAM_AGENTS` allowlist at every entry point (`team_create`, `team_add_member`, `team_fix_member`) and on disk reload (`isValidTeamState`), failing safe to `oct-oracle` (read-only) when the member session is created — a dispatch carries no agent. The agent transform (`agents/index.ts` `createAgentTransform`) registers the presets through `ctx.agent.transform`, converting each preset's permission map into ordered host rules (`permissionToRules`; the host applies the last matching rule). Inside the transform, OCTeam force-overrides mode, system prompt, description, and permission rules of any pre-existing `oct-*` entry and merges the rules present at that time monotonically (`mergeRulesMonotonic`) — existing rules can only *tighten* a preset, never loosen it. The host's config layer applies user `agent` entries on top of plugin transforms: for the `oct-*` agents it honors `model`, `color`, `steps`, `hidden`, `description`, and `mode`, while user `system` and `permissions` entries are not applied, so the system prompt and the permission rules stay OCTeam's.
 
 - **Project-scope isolation warning.** `.octeam/` in the project directory is writable by write-capable members. OCTeam surfaces this threat model with a one-time startup warning (`warnIfProjectScopeLacksIsolation`) and treats the directory as trusted-cooperative; the robust exclusion of `.octeam/` from member write paths belongs to the host permission layer.
 

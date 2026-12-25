@@ -10,12 +10,13 @@
  */
 
 import type { PluginContext } from "../../core/context.js"
+import type { HostPermissionRule } from "../../core/host.js"
 import { logEvent, logSwallowed } from "../../core/log.js"
 import { safeMemberAgent } from "../../core/role.js"
 import type { MemberSpec, MemberState } from "../../core/types.js"
 import { waitUntil } from "../../core/utils.js"
 import fs from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { isAbsolute, join, relative, resolve } from "node:path"
 import { safeReadFile } from "../../state/locks.js"
 import { statePath, worktreesDir, worktreePath } from "../../state/paths.js"
 import { indexMember, unindexSession } from "../../state/resolve.js"
@@ -216,6 +217,38 @@ async function isUsableWorktree(
 }
 
 /**
+ * Session permission rules confining a worktree member's structured edits to
+ * its own worktree (plus /tmp). Child sessions share the leader's directory in
+ * OpenCode V2, so the worktree is enforced through the host's permission layer
+ * for file tools; shell commands cannot be path-restricted and rely on the
+ * worktree instruction in the role prompt.
+ *
+ * The host matches file-tool rules against the target path RELATIVE to the
+ * session directory, and against the absolute path for targets outside it
+ * (which additionally raise external_directory). A worktree below the session
+ * directory is therefore matched by its relative path; one outside it (user
+ * scope stores worktrees under ~/.octeam) by its absolute path, plus an
+ * external_directory allowance for that worktree.
+ */
+function worktreeEditRules(worktreePath: string, sessionDirectory: string): HostPermissionRule[] {
+    const toWorktree = relative(sessionDirectory, worktreePath)
+    const inside = toWorktree !== "" && !toWorktree.startsWith("..") && !isAbsolute(toWorktree)
+    const scoped = `${inside ? toWorktree : worktreePath}/*`
+    const rules: HostPermissionRule[] = []
+    for (const action of ["edit", "aft_edit", "aft_write", "aft_apply_patch"]) {
+        rules.push(
+            { action, resource: "*", effect: "deny" },
+            { action, resource: scoped, effect: "allow" },
+            { action, resource: "/tmp/*", effect: "allow" },
+        )
+    }
+    if (!inside) {
+        rules.push({ action: "external_directory", resource: scoped, effect: "allow" })
+    }
+    return rules
+}
+
+/**
  * Spawn one member's session and deliver its role prompt.
  *
  * Worktree creation, session creation, and role-prompt delivery are sequenced
@@ -264,13 +297,19 @@ async function spawnMemberSafely(
     }
     try {
         // Session creation and role-prompt delivery are sequenced with
-        // best-effort compensation (not an atomic transaction).
+        // best-effort compensation (not an atomic transaction). The child
+        // session inherits the leader's directory (OpenCode V2 has no
+        // per-session directory); a worktree member gets edit rules confined
+        // to its worktree.
         const result = await ctx.client.session.create({
             body: {
                 parentID: team.leadSessionId,
                 title: `${team.teamName}/${member.name}`,
+                agent: safeMemberAgent(member.agent),
+                ...(memberSpec?.worktree && member.worktreePath
+                    ? { permissions: worktreeEditRules(member.worktreePath, ctx.directory) }
+                    : {}),
             },
-            query: { directory: member.worktreePath ?? ctx.directory },
         })
         const sessionId = result.data?.id
         if (!sessionId) {
@@ -288,9 +327,21 @@ async function spawnMemberSafely(
         )
         member.status = "running"
         member.initialized = false
-        const rolePrompt = memberSpec
+        let rolePrompt = memberSpec
             ? buildRolePrompt(memberSpec, team.teamName, peerNames)
             : `You are "${member.name}" on team "${team.teamName}". Acknowledge, then stop.`
+        if (memberSpec?.worktree && member.worktreePath) {
+            rolePrompt += [
+                "",
+                "<worktree-instruction>",
+                `Your isolated worktree is at: ${member.worktreePath}`,
+                "Create and edit files ONLY inside that directory (the host denies file edits outside it, except under /tmp).",
+                "Run shell commands from inside it, for example "
+                    + "cd " + member.worktreePath + " && <command>; shell commands are not path-restricted, "
+                    + "so staying inside the worktree is your responsibility.",
+                "</worktree-instruction>",
+            ].join("\n")
+        }
         await ctx.client.session.promptAsync({
             path: { id: sessionId },
             body: {
@@ -301,7 +352,6 @@ async function spawnMemberSafely(
                         synthetic: false,
                     },
                 ],
-                agent: safeMemberAgent(member.agent),
             },
         })
         member.turnCount = 1

@@ -3,7 +3,7 @@
  * Single-track orchestration (no routing, no gating, no recursion).
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { dispatchToMember } from "../../orchestration/control/dispatch.js"

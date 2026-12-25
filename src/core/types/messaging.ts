@@ -1,24 +1,82 @@
 /**
- * File mailbox entry (Message) and SDK message runtime shape (SdkMessage).
+ * File mailbox entry (Message) and host message runtime shape (SdkMessage).
  *
  * Layer 0 in the types decomposition — no imports from other type files.
  * Both types are JSON-serializable. Message is persisted to mailbox/*.jsonl;
- * SdkMessage is a runtime-only shape used at SDK boundaries.
+ * SdkMessage is a runtime-only shape used at host boundaries.
  */
 
 /**
- * Runtime shape of an OpenCode SDK chat message (session.messages /
- * experimental.chat.messages.transform). The SDK types these as `{}`, so
- * callers cast to this loose shape to read info.sessionID / info.role and
- * inspect parts. Defining it once here avoids duplicated loose casts at SDK
- * boundary call sites.
+ * Runtime shape of a host chat message as consumed by the engine. The host
+ * adapter (core/host.ts) normalizes OpenCode V2 session history into this
+ * V1-style { info, parts } shape, so capture/transform/token accounting stay
+ * independent of the host message format.
  *
- * `info` is the SDK's Message type (UserMessage | AssistantMessage) so
- * sumMemberTokens (which reads info.tokens) stays type-safe; `parts` stays
- * loose because capture/transform only filter by type/text fields.
+ * `info` carries the message-level metadata (role, model, token usage) and
+ * `parts` the content. Both are optional because code that reads partially
+ * built messages (hooks) tolerates their absence.
  */
+export type SdkMessageInfo = {
+    id?: string
+    sessionID?: string
+    role: "user" | "assistant" | "system"
+    time?: { created?: number; completed?: number }
+    agent?: string
+    modelID?: string
+    providerID?: string
+    tokens?: { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
+    error?: unknown
+    finish?: string
+    // Host messages carry further fields the engine never reads.
+    [key: string]: unknown
+}
+
+/** State of a tool invocation as recorded on an assistant tool part. */
+export type SdkToolState = {
+    status: "pending" | "running" | "completed" | "error"
+    input?: unknown
+    output?: string
+    title?: string
+    metadata?: unknown
+    time?: { start?: number; end?: number }
+    error?: string
+}
+
+/** Assistant text part. `synthetic` marks injected (non-model-produced) text. */
+export type SdkTextPart = {
+    type: "text"
+    text: string
+    synthetic?: boolean
+    time?: { start?: number; end?: number }
+}
+
+/** Reasoning/thinking part. */
+export type SdkReasoningPart = {
+    type: "reasoning"
+    text: string
+    time?: { start?: number; end?: number }
+}
+
+/** Tool invocation part; `tool` is the host tool name and `state` its status. */
+export type SdkToolPart = {
+    type: "tool"
+    callID?: string
+    tool: string
+    state?: SdkToolState
+}
+
+/** Step boundary markers emitted around each model step. */
+export type SdkStepPart = {
+    type: "step-start" | "step-finish"
+    [key: string]: unknown
+}
+
+/** Content part of an assistant message (host-normalized). */
+export type SdkPart = SdkTextPart | SdkReasoningPart | SdkToolPart | SdkStepPart
+
+/** A host chat message: message-level `info` plus content `parts`. */
 export type SdkMessage = {
-    info?: import("@opencode-ai/sdk").Message
+    info?: SdkMessageInfo
     parts?: unknown[]
 }
 

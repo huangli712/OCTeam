@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 import type { PluginContext } from "../src/core/context.js"
-import type { Project } from "@opencode-ai/sdk"
+import type { HostProject } from "../src/core/context.js"
 import { createTools } from "../src/tools/index.js"
 // RED: this module + exports do not exist yet (implemented by Task 5).
 import { runPlannerSession, teamPlannerTool } from "../src/tools/workflow/planner.js"
@@ -40,7 +40,7 @@ type PromptReq = {
 }
 
 type CreateReq = {
-    body: { parentID?: string; title?: string }
+    body: { parentID?: string; title?: string; agent?: string }
     query?: { directory?: string }
 }
 
@@ -76,7 +76,7 @@ function makeCtx(opts: {
         storageRoot: "/unused",
         scope: "project",
         directory: opts.directory ?? "/app",
-        project: { id: "test-project" } as Project,
+        project: { id: "test-project" } as HostProject,
         projectStorageRoot: "/unused",
         userStorageRoot: "/unused__user",
         client: {
@@ -165,15 +165,18 @@ describe("runPlannerSession: happy path", () => {
         expect(result.team).toEqual(VALID_PAYLOAD.team)
         expect(result.workflow).toEqual(VALID_PAYLOAD.workflow)
 
-        // Child session created, parented to the caller, in ctx.directory.
+        // Child session created, parented to the caller; it inherits the
+        // leader's directory (no per-session query) and runs as oct-metis.
         expect(rec.creates).toHaveLength(1)
         expect(rec.creates[0]!.body.parentID).toBe("ses_master")
-        expect(rec.creates[0]!.query?.directory).toBe("/app")
+        expect(rec.creates[0]!.body.agent).toBe("oct-metis")
+        expect(rec.creates[0]!.query).toBeUndefined()
 
-        // Exactly one dispatch (no retry needed), to the child session, agent oct-metis.
+        // Exactly one dispatch (no retry needed), to the child session. The
+        // dispatch itself carries no agent — it was fixed on session.create.
         expect(rec.prompts).toHaveLength(1)
         expect(rec.prompts[0]!.path.id).toBe("ses_planner_child")
-        expect(rec.prompts[0]!.body.agent).toBe("oct-metis")
+        expect(rec.prompts[0]!.body.agent).toBeUndefined()
         expect(rec.prompts[0]!.body.parts[0]!.text).toContain("Design a team for goal X.")
     })
 
@@ -536,13 +539,13 @@ describe("teamPlannerTool: op=propose", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "propose", team_id: PLAN_TEAM_ID, goal: "Build X", constraints: "Keep it small" },
-            makeToolContext("ses_master_propose", { directory: dir }),
+            makeToolContext("ses_master_propose"),
         )
 
-        // A planner child session was created + dispatched to oct-metis with the goal.
+        // A planner child session was created as oct-metis + dispatched with the goal.
         expect(rec.creates.length).toBeGreaterThanOrEqual(1)
         expect(rec.prompts.length).toBeGreaterThanOrEqual(1)
-        expect(rec.prompts[0]!.body.agent).toBe("oct-metis")
+        expect(rec.creates[0]!.body.agent).toBe("oct-metis")
         expect(rec.prompts[0]!.body.parts[0]!.text).toContain("Build X")
 
         // Preview echoes the validated JSON + the two target paths.
@@ -586,7 +589,7 @@ describe("teamPlannerTool: op=revise", () => {
                 previous_workflow: prevWorkflow,
                 feedback,
             },
-            makeToolContext("ses_master_revise", { directory: dir }),
+            makeToolContext("ses_master_revise"),
         )
 
         // The correction context (feedback + previous JSON) reaches the planner session.
@@ -612,7 +615,7 @@ describe("teamPlannerTool: op=write dry_run", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: PLAN_WORKFLOW, dry_run: true },
-            makeToolContext("ses_master_dry", { directory: dir }),
+            makeToolContext("ses_master_dry"),
         )
 
         expect(result).toContain(`team.${PLAN_TEAM_ID}.json`)
@@ -633,7 +636,7 @@ describe("teamPlannerTool: op=write", () => {
         const tool = teamPlannerTool(ctx)
         await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: PLAN_WORKFLOW },
-            makeToolContext("ses_master_write", { directory: dir }),
+            makeToolContext("ses_master_write"),
         )
 
         expect(existsSync(teamFilePath(dir))).toBe(true)
@@ -667,7 +670,7 @@ describe("teamPlannerTool: op=write default no-overwrite", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: PLAN_WORKFLOW },
-            makeToolContext("ses_master_noov2", { directory: dir }),
+            makeToolContext("ses_master_noov2"),
         )
 
         expect(result).toMatch(/error|exist/i)
@@ -684,7 +687,7 @@ describe("teamPlannerTool: op=write default no-overwrite", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: PLAN_WORKFLOW },
-            makeToolContext("ses_master_noov1", { directory: dir }),
+            makeToolContext("ses_master_noov1"),
         )
 
         expect(result).toMatch(/error|exist/i)
@@ -704,7 +707,7 @@ describe("teamPlannerTool: op=write overwrite", () => {
         const tool = teamPlannerTool(ctx)
         await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: PLAN_WORKFLOW, overwrite: true },
-            makeToolContext("ses_master_ov", { directory: dir }),
+            makeToolContext("ses_master_ov"),
         )
 
         expect(JSON.parse(readFileSync(teamFilePath(dir), "utf8"))).toEqual(PLAN_TEAM)
@@ -721,7 +724,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: "Bad_ID", team: { ...PLAN_TEAM, name: "Bad_ID" }, workflow: PLAN_WORKFLOW, dry_run: true },
-            makeToolContext("ses_master_v1", { directory: dir }),
+            makeToolContext("ses_master_v1"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/team_id|slug|lowercase/i)
@@ -733,7 +736,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: { ...PLAN_TEAM, name: "other" }, workflow: PLAN_WORKFLOW, dry_run: true },
-            makeToolContext("ses_master_v2", { directory: dir }),
+            makeToolContext("ses_master_v2"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/name|team_id|match/i)
@@ -745,7 +748,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: PLAN_TEAM, workflow: { version: 1, steps: [{ kind: "bogus" }] }, dry_run: true },
-            makeToolContext("ses_master_v3", { directory: dir }),
+            makeToolContext("ses_master_v3"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/kind|step/i)
@@ -763,7 +766,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
                 workflow: { version: 1, steps: [{ kind: "task", member: "ghost", task: "do" }] },
                 dry_run: true,
             },
-            makeToolContext("ses_master_v4", { directory: dir }),
+            makeToolContext("ses_master_v4"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/unknown member|ghost|member/i)
@@ -781,7 +784,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
                 workflow: { version: 1, steps: [{ kind: "task", member: "alice", task: "do" }] },
                 dry_run: true,
             },
-            makeToolContext("ses_master_v5", { directory: dir }),
+            makeToolContext("ses_master_v5"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/name|member/i)
@@ -793,7 +796,7 @@ describe("teamPlannerTool: op=write validation failures", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "write", team_id: PLAN_TEAM_ID, team: { ...PLAN_TEAM, bounds: { maxMembers: 1 } }, workflow: PLAN_WORKFLOW, dry_run: true },
-            makeToolContext("ses_master_v6", { directory: dir }),
+            makeToolContext("ses_master_v6"),
         )
         expect(result).toMatch(/error/i)
         expect(result).toMatch(/maxMembers|bounds|member/i)
@@ -817,7 +820,7 @@ describe("teamPlannerTool: master-only", () => {
         const tool = teamPlannerTool(ctx)
         const result = await tool.execute(
             { op: "propose", team_id: PLAN_TEAM_ID, goal: "Build X" },
-            makeToolContext(memberSid, { directory: dir }),
+            makeToolContext(memberSid),
         )
 
         expect(result).toMatch(/error/i)
@@ -853,7 +856,7 @@ describe("teamPlannerTool: op=write accepts JSON strings", () => {
                 team: JSON.stringify(PLAN_TEAM),
                 workflow: JSON.stringify(PLAN_WORKFLOW),
             },
-            makeToolContext("ses_master_strs", { directory: dir }),
+            makeToolContext("ses_master_strs"),
         )
 
         expect(existsSync(teamFilePath(dir))).toBe(true)
@@ -875,7 +878,7 @@ describe("teamPlannerTool: op=write accepts JSON strings", () => {
                 workflow: JSON.stringify(PLAN_WORKFLOW),
                 dry_run: true,
             },
-            makeToolContext("ses_master_strs_dry", { directory: dir }),
+            makeToolContext("ses_master_strs_dry"),
         )
 
         expect(result).toContain("Validation OK")
@@ -896,7 +899,7 @@ describe("teamPlannerTool: op=write accepts JSON strings", () => {
                 team: "not-json{",
                 workflow: JSON.stringify(PLAN_WORKFLOW),
             },
-            makeToolContext("ses_master_badjson", { directory: dir }),
+            makeToolContext("ses_master_badjson"),
         )
 
         expect(result).toMatch(/error/i)
@@ -917,7 +920,7 @@ describe("teamPlannerTool: op=write accepts JSON strings", () => {
                 team: "[1, 2, 3]",
                 workflow: JSON.stringify(PLAN_WORKFLOW),
             },
-            makeToolContext("ses_master_array", { directory: dir }),
+            makeToolContext("ses_master_array"),
         )
 
         expect(result).toMatch(/error/i)
@@ -956,7 +959,7 @@ describe("teamPlannerTool: op=revise accepts JSON strings", () => {
                 previous_workflow: JSON.stringify(prevWorkflow),
                 feedback,
             },
-            makeToolContext("ses_master_revise_strs", { directory: dir }),
+            makeToolContext("ses_master_revise_strs"),
         )
 
         // Revise completed and returned a preview.

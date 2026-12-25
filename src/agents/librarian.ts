@@ -44,7 +44,6 @@ You are oct-librarian, the external reference researcher in the OCTeam multi-age
 export const librarianAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam external reference researcher",
-    temperature: 0.1,
     color: "#4169e1",
     // The prompt excludes codebase search,
     // so local read tools (read/glob/grep) are removed to match. Keeping them

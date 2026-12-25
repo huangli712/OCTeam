@@ -18,7 +18,7 @@ import { existsSync } from "node:fs"
 import { unlink } from "node:fs/promises"
 import path from "node:path"
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import { logSwallowed } from "../../core/log.js"
@@ -160,7 +160,7 @@ async function readFileForBackup(filePath: string, trustedRoot: string): Promise
 /**
  * Collect the current turn's assistant text. Mirrors captureMemberOutput: scan
  * from the last user message forward, take assistant text parts, skip synthetic
- * parts. Tolerant of the loosely-typed message shape the SDK/test client returns.
+ * parts. Tolerant of the loosely-typed message shape the host adapter/test client returns.
  */
 function extractAssistantText(raw: unknown): string {
     if (!Array.isArray(raw)) return ""
@@ -515,9 +515,14 @@ export async function runPlannerSession(
     ctx: PluginContext,
     opts: RunPlannerOptions,
 ): Promise<PlannerResult> {
+    // The child session inherits the leader's directory; the planner agent is
+    // fixed at creation.
     const created = await ctx.client.session.create({
-        body: { parentID: opts.parentSessionId, title: `team_planner/${opts.teamId}` },
-        query: { directory: ctx.directory },
+        body: {
+            parentID: opts.parentSessionId,
+            title: `team_planner/${opts.teamId}`,
+            agent: PLANNER_AGENT,
+        },
     })
     const childId = created.data?.id
     if (!childId) {
@@ -539,9 +544,7 @@ export async function runPlannerSession(
                             synthetic: false,
                         }
                     ],
-                    agent: PLANNER_AGENT,
                 },
-                query: { directory: ctx.directory },
             })
             const output = await pollForAssistantOutput(ctx, childId, poll)
             const evaluated = evaluatePlannerOutput(output, opts.validate)

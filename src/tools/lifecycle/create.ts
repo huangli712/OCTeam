@@ -7,7 +7,7 @@
 import crypto from "node:crypto"
 import fs from "node:fs/promises"
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type {
@@ -67,7 +67,7 @@ async function resolveCreateModel(
     }
     let defaultModel: string | undefined
     try {
-        defaultModel = (await ctx.client.config.get()).data?.model
+        defaultModel = await ctx.client.app.defaultModel()
     } catch (err) {
         logSwallowed(ctx, "resolveCreateModel: config.get failed", err)
     }
@@ -80,8 +80,8 @@ async function resolveCreateModel(
         })
         const msgs = msgsRes.data ?? []
         for (let i = msgs.length - 1; i >= 0; i--) {
-            const info = msgs[i].info
-            if (info.role === "assistant") {
+            const info = msgs[i]?.info
+            if (info?.role === "assistant") {
                 sessionModel = `${info.providerID}/${info.modelID}`
                 break
             }

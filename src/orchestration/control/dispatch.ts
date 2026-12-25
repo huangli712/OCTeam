@@ -7,7 +7,6 @@
  */
 
 import type { PluginContext } from "../../core/context.js"
-import { safeMemberAgent } from "../../core/role.js"
 import type { MemberState } from "../../core/types.js"
 import { type Team, saveTeamStateBounded } from "../../state/store.js"
 import { recordEvent } from "../records/events.js"
@@ -93,7 +92,6 @@ export async function dispatchToMember(
                         synthetic: false,
                     },
                 ],
-                agent: safeMemberAgent(member.agent),
             },
             query: { directory },
         })

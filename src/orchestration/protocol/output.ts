@@ -5,7 +5,7 @@
  * and are not general-purpose primitives.
  */
 
-import type { Message, Part, TextPart } from "@opencode-ai/sdk"
+import type { SdkMessageInfo, SdkPart, SdkTextPart } from "../../core/types.js"
 
 import type { MemberSpec } from "../../core/types.js"
 import { rolePreset } from "../../core/role.js"
@@ -43,8 +43,8 @@ export interface WorkflowIssueLike {
  */
 export function extractTextFromParts(parts: unknown): string {
     if (!Array.isArray(parts)) return ""
-    return (parts as Part[])
-        .filter((p): p is TextPart => !!p && p.type === "text" && typeof p.text === "string")
+    return (parts as SdkPart[])
+        .filter((p): p is SdkTextPart => !!p && p.type === "text" && typeof p.text === "string")
         .filter(p => !p.synthetic)
         .map(p => p.text)
         .join("\n")
@@ -59,7 +59,7 @@ export function extractTextFromParts(parts: unknown): string {
 export function extractOutputFromParts(parts: unknown): string {
     if (!Array.isArray(parts)) return ""
     const segments: string[] = []
-    for (const p of parts as Part[]) {
+    for (const p of parts as SdkPart[]) {
         if (!p) continue
         if (p.type === "text" && typeof p.text === "string") {
             // Skip synthetic parts (injected role prompts / mailbox injections):
@@ -164,8 +164,8 @@ export function extractOutputFromParts(parts: unknown): string {
 }
 
 /**
- * Type-safe extraction of a session's status entry from the SDK's
- * session.status({}) response. The SDK types `data` loosely; this helper
+ * Type-safe extraction of a session's status entry from the host
+ * status snapshot (session.status()). `data` is loosely typed; this helper
  * narrows it to the shape we rely on without an unsafe `as` cast at every
  * call site.
  *
@@ -298,7 +298,7 @@ export function truncateOutput(text: string, maxBytes: number = 65536): string {
  * (cached reads are typically discounted by providers). Recompute-per-idle
  * semantics — never incrementally += — to avoid double counting.
  */
-export function sumMemberTokens(messages: Array<{ info?: Message }> | undefined): number {
+export function sumMemberTokens(messages: Array<{ info?: SdkMessageInfo }> | undefined): number {
     let total = 0
     for (const m of messages ?? []) {
         if (m.info?.role !== "assistant") continue
@@ -362,10 +362,10 @@ export function buildRolePrompt(
 }
 
 /**
- * Narrow unknown SDK data to SdkMessage[] with a runtime Array guard: elements
+ * Narrow unknown host data to SdkMessage[] with a runtime Array guard: elements
  * that are not non-null objects are dropped. Use this instead of
  * `data as SdkMessage[]` at every session.messages call site — the guard
- * cannot verify the full SdkMessage shape, but an unexpected SDK response
+ * cannot verify the full SdkMessage shape, but an unexpected host response
  * shape degrades to an empty/filtered array rather than propagating as a
  * wrongly-typed reference.
  */

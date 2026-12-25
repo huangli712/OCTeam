@@ -2,7 +2,7 @@
  * Best-effort wake hint (Layer 2 of the three-layer communication model). When a member/master has
  * unread mailbox messages and is idle, send a lightweight reminder (NOT the
  * message content) via promptAsync. The actual content is injected by the
- * Transform hook (Layer 3) on the next turn. Throttled per-session to 1/30s to
+ * context hook (Layer 3) on the next turn. Throttled per-session to 1/30s to
  * avoid wake loops.
  */
 
@@ -43,7 +43,7 @@ function evictStaleWakeHints(): void {
 
 /**
  * Send a wake hint to an idle session that has unread messages. Best-effort:
- * failures are swallowed (the Transform hook is the source of truth for
+ * failures are swallowed (the context hook is the source of truth for
  * delivery). Throttled per session.
  */
 export async function sendWakeHint(

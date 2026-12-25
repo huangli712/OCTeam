@@ -5,9 +5,9 @@
  * and maps them to display-friendly nodes.
  */
 
-import type { TuiPluginApi } from "@opencode-ai/plugin/tui"
+import type { Context } from "@opencode/plugin/tui/context"
 
-import { loadTeams, type LoadState } from "./teams.js"
+import type { LoadState } from "./teams.js"
 
 /** Display status derived from OpenCode SessionStatus. */
 export type DisplayStatus = "running" | "idle" | "retrying" | "unknown"
@@ -35,14 +35,12 @@ type MessageRow = {
 }
 
 /**
- * Map OpenCode's SessionStatus ({ type: "busy" | "idle" | "retry" })
- * to our display status.
+ * Map the TUI's live session status ("running" | "idle") to our display
+ * status. The V2 TUI data layer exposes no retry state.
  */
-export function mapStatus(raw: { type: string } | undefined | null): DisplayStatus {
-    if (!raw) return "unknown"
-    if (raw.type === "busy") return "running"
-    if (raw.type === "retry") return "retrying"
-    if (raw.type === "idle") return "idle"
+export function mapDisplayStatus(raw: "idle" | "running" | undefined): DisplayStatus {
+    if (raw === "running") return "running"
+    if (raw === "idle") return "idle"
     return "unknown"
 }
 
@@ -111,71 +109,31 @@ export function computeDuration(messages: MessageRow[]): string {
     return formatMs(last - first)
 }
 
+/** The pieces of the TUI plugin context the session tree reads. */
+export type TuiDataContext = Pick<Context, "client" | "data" | "location">
+
 /**
- * Load direct child sessions of the given session: sessions in the current
- * directory plus sessions in the discovered member-worktree directories
- * (worktree discovery goes through loadTeams, so user-scope worktrees are
- * not included).
- * Uses HTTP API for messages (api.client) — TUI state (api.state) only
- * has message data for sessions that have been viewed.
+ * Load direct child sessions of the given session. Team members are child
+ * sessions of their leader and share its directory (OpenCode V2 child
+ * sessions inherit the parent's location), so one directory-scoped listing
+ * covers worktree members too.
  *
- * opencode's `session.list()` scopes by directory: a call without
- * `query.directory` only returns sessions whose stored directory equals
- * the caller's CWD. Team members spawned with `worktree: true` have their
- * session.directory set to their worktree path (different from the lead's
- * CWD), so they are filtered out of the default listing. To make worktree
- * members visible in the Tasks panel, we additionally query each distinct
- * worktree directory that the current lead owns (read from team state.json)
- * and merge the results before applying the parentID filter.
+ * Message history is read through the client — the TUI data layer only has
+ * message data for sessions that have been viewed.
  */
 export async function loadChildren(
-    api: Pick<TuiPluginApi, "client" | "state">,
+    ctx: TuiDataContext,
     currentSessionId: string,
 ): Promise<LoadState<SessionTreeNode[]>> {
-    let allSessions: NonNullable<Awaited<ReturnType<typeof api.client.session.list>>["data"]> = []
+    let allSessions: Awaited<ReturnType<typeof ctx.client.session.list>>["data"] = []
     let hadError = false
-    const directory = api.state.path.directory
+    const directory = ctx.location?.directory
     try {
-        const mainResult = await api.client.session.list({ directory })
+        const mainResult = await ctx.client.session.list(directory ? { directory } : undefined)
         if (!mainResult?.data) return { status: "error", error: "sessions unavailable" }
         allSessions = mainResult.data
     } catch {
         return { status: "error", error: "sessions unavailable" }
-    }
-
-    // Merge in sessions from each worktree directory owned by a team whose
-    // lead is the current session. Errors here are best-effort: a failed
-    // directory lookup must not break the default listing.
-    try {
-        const teamsResult = await loadTeams(directory, currentSessionId)
-        if (teamsResult.status !== "ok") hadError = true
-        const teams = "data" in teamsResult ? teamsResult.data ?? [] : []
-        const worktreeDirs = new Set<string>()
-        for (const t of teams) {
-            for (const m of t.members) {
-                if (m.worktreePath) worktreeDirs.add(m.worktreePath)
-            }
-        }
-        if (worktreeDirs.size > 0) {
-            const extras: Array<{ ok: boolean; data: typeof allSessions }> = await Promise.all(
-                [...worktreeDirs].map(async p => {
-                    try {
-                        const result = await api.client.session.list({ directory: p })
-                        return result?.data
-                            ? { ok: true, data: result.data }
-                            : { ok: false, data: [] }
-                    } catch {
-                        return { ok: false, data: [] }
-                    }
-                }),
-            )
-            for (const extra of extras) {
-                if (!extra.ok) hadError = true
-                allSessions.push(...extra.data)
-            }
-        }
-    } catch {
-        hadError = true
     }
 
     const children = allSessions.filter(s => s.parentID === currentSessionId)
@@ -192,11 +150,9 @@ export async function loadChildren(
         let duration = ""
         let messages: MessageRow[] = []
         try {
-            // Fetch up to 500 messages to keep approximate duration useful for
-            // long sessions without requesting an unbounded history.
-            const msgResult = await api.client.session.messages({ sessionID: s.id, limit: 500 })
-            if (!msgResult?.data) hadError = true
-            messages = msgResult?.data ?? []
+            messages = (await ctx.client.session.context({ sessionID: s.id })).map(m => ({
+                info: { agent: m.type === "assistant" ? m.agent : undefined, time: m.time },
+            }))
             duration = computeDuration(messages)
         } catch {
             hadError = true
@@ -207,7 +163,7 @@ export async function loadChildren(
             duration,
             startTime: formatTime(s.time?.created),
             created: s.time?.created ?? 0,
-            status: mapStatus(api.state.session.status(s.id)),
+            status: mapDisplayStatus(ctx.data.session.status(s.id)),
             childCount: childCountByParent.get(s.id) ?? 0,
         }
     }))

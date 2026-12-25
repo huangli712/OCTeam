@@ -30,7 +30,7 @@
  * parallel incomplete = requireDoneAck ? !declaredDone : !responses.
  */
 
-import { tool, type ToolDefinition } from "@opencode-ai/plugin"
+import { tool, type ToolDefinition } from "../compat.js"
 
 import type { PluginContext } from "../../core/context.js"
 import type {

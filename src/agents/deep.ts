@@ -55,20 +55,20 @@ You are oct-deep, the heavy-duty task executor in the OCTeam multi-agent system 
 export const deepAgent: OcteamAgentConfig = {
     mode: "subagent",
     description: "OCTeam heavy-duty executor for long-range, complex, challenging tasks",
-    temperature: 0.1,
     color: "#f59e0b",
     permission: {
         "*": "deny",
         // Team collaboration tools (shared single source of truth — includes
-        // team_done, required by require_done_ack runs). They are instance-global
-        // (Hooks.tool); these explicit allows keep them usable once the host SDK
-        // starts honoring wildcard/unknown permission keys (v1.4.7 silently ignores
-        // them, so "*": "deny" does not block team tools yet — but an SDK
-        // upgrade would cut members off without these entries).
+        // team_done, required by require_done_ack runs). They are plugin tools:
+        // under the "*": "deny" baseline an explicit allow is what makes each
+        // one visible to the member, so every member tool must be listed.
         ...MEMBER_TEAM_TOOLS_PERMISSION,
-        // File tools (edit/write/patch) ask with a path RELATIVE to the worktree:
-        // allow by default, block escapes ("../.."), re-allow /tmp (relative form
-        // varies with worktree depth, hence the leading wildcard).
+        // File tools (edit/write/patch): allow by default, deny parent-relative
+        // escapes ("../*"), re-allow /tmp. The host matches these patterns
+        // against the target path relative to the session directory (absolute
+        // only for targets outside it, which also raise external_directory).
+        // Confinement of a worktree member to its own worktree is enforced
+        // separately by the session rules spawnMemberSafely attaches.
         edit: { "*": "allow", "../*": "deny", "*tmp/*": "allow" },
         // Builtin write tool follows the same file-tool rules as edit.
         write: { "*": "allow", "../*": "deny", "*tmp/*": "allow" },

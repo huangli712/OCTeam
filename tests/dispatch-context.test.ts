@@ -43,7 +43,7 @@ async function setActiveTask(root: string, sid: string, task: Partial<ActiveTask
 // ============================================================
 
 describe("dispatchToMember unit", () => {
-    test("sets body.agent === member.agent and query.directory", async () => {
+    test("passes query.directory and never overrides the session agent", async () => {
         const promptAsync = mock(async (_req: unknown) => {})
         const ctx = makeCtx({ storageRoot: "/tmp", promptAsync })
         const member: MemberState = {
@@ -58,13 +58,16 @@ describe("dispatchToMember unit", () => {
 
         expect(promptAsync).toHaveBeenCalledTimes(1)
         const req = (promptAsync.mock.calls[0] as unknown[])[0] as Record<string, unknown>
-        expect((req as { body: { agent: string } }).body.agent).toBe("oct-oracle")
+        // The agent is fixed when the member session is created (see the
+        // session.create clamp tests in dispatch-extra.test.ts); a dispatch
+        // carries no agent, so a tampered member.agent cannot re-route a turn.
+        expect((req as { body: Record<string, unknown> }).body.agent).toBeUndefined()
         expect((req as { query: { directory: string } }).query.directory).toBe("/worktrees/alice")
         expect(member.status).toBe("running")
         expect(member.turnCount).toBe(1)
     })
 
-    test("falls back to oct-oracle (read-only) when member.agent is undefined (fail-safe)", async () => {
+    test("dispatch carries no agent even when member.agent is undefined", async () => {
         const promptAsync = mock(async (_req: unknown) => {})
         const ctx = makeCtx({ storageRoot: "/tmp", promptAsync })
         const member: MemberState = {
@@ -78,19 +81,17 @@ describe("dispatchToMember unit", () => {
         await dispatchToMember(ctx, member, "task", "/app")
 
         const req = (promptAsync.mock.calls[0] as unknown[])[0] as Record<string, unknown>
-        // safeMemberAgent clamps undefined to SAFE_FALLBACK_AGENT ("oct-oracle"),
-        // NOT "build" — fail-safe to read-only, never fail-open to full privilege.
-        expect((req as { body: { agent: string } }).body.agent).toBe("oct-oracle")
+        expect((req as { body: Record<string, unknown> }).body.agent).toBeUndefined()
     })
 
-    test("clamps a non-oct-* agent (e.g. tampered 'build') to oct-oracle (fail-safe)", async () => {
+    test("dispatch carries no agent even for a tampered non-oct-* member.agent", async () => {
         const promptAsync = mock(async (_req: unknown) => {})
         const ctx = makeCtx({ storageRoot: "/tmp", promptAsync })
         const member: MemberState = {
             name: "eve",
             sessionId: "ses_789",
-            // A tampered state.json could write "build" here; safeMemberAgent
-            // must refuse to escalate and clamp to the read-only fallback.
+            // A tampered state.json could write "build" here. The dispatch
+            // itself must not forward it; the clamp happens at session.create.
             agent: "build",
             status: "idle",
             initialized: true,
@@ -99,7 +100,7 @@ describe("dispatchToMember unit", () => {
         await dispatchToMember(ctx, member, "task", "/app")
 
         const req = (promptAsync.mock.calls[0] as unknown[])[0] as Record<string, unknown>
-        expect((req as { body: { agent: string } }).body.agent).toBe("oct-oracle")
+        expect((req as { body: Record<string, unknown> }).body.agent).toBeUndefined()
     })
 
     test("no-ops when member.sessionId is absent — no request, no mutation", async () => {
@@ -201,7 +202,7 @@ describe("processIdle consensus round 2 broadcast", () => {
     const tracked: string[] = []
     afterEach(() => { for (const sid of tracked.splice(0)) unindexSession(sid) })
 
-    test("broadcast uses dispatchToMember with agent and directory", async () => {
+    test("broadcast uses dispatchToMember with the member directory", async () => {
         const root = tmpRoot("con-r2")
         const leadSid = "ses_con_m"
         const memberSid = "ses_con_a"
@@ -210,11 +211,10 @@ describe("processIdle consensus round 2 broadcast", () => {
         const alice = makeMember("alice", memberSid)
         alice.agent = "oct-oracle"
 
-        const captured: Array<{ id: string; agent: unknown; directory: unknown }> = []
+        const captured: Array<{ id: string; directory: unknown }> = []
         const promptAsync = mock(async (req: any) => {
             captured.push({
                 id: req.path.id,
-                agent: req.body?.agent,
                 directory: req.query?.directory,
             })
         })
@@ -250,7 +250,6 @@ describe("processIdle consensus round 2 broadcast", () => {
         // Should have dispatched the next consensus round
         const consensusDispatch = captured.find(c => c.id === memberSid)
         expect(consensusDispatch).toBeDefined()
-        expect(consensusDispatch!.agent).toBe("oct-oracle")
         expect(consensusDispatch!.directory).toBe("/app")
     })
 })
@@ -259,7 +258,7 @@ describe("processIdle signoff dispatch", () => {
     const tracked: string[] = []
     afterEach(() => { for (const sid of tracked.splice(0)) unindexSession(sid) })
 
-    test("decider signoff uses dispatchToMember with agent and directory", async () => {
+    test("decider signoff uses dispatchToMember with the member directory", async () => {
         const root = tmpRoot("sig-dec")
         const leadSid = "ses_sig_m"
         const aliceSid = "ses_sig_alice"
@@ -270,11 +269,10 @@ describe("processIdle signoff dispatch", () => {
         alice.agent = "oct-oracle"
         const bob = makeMember("bob", bobSid)
 
-        const captured: Array<{ id: string; agent: unknown; directory: unknown }> = []
+        const captured: Array<{ id: string; directory: unknown }> = []
         const promptAsync = mock(async (req: any) => {
             captured.push({
                 id: req.path.id,
-                agent: req.body?.agent,
                 directory: req.query?.directory,
             })
         })
@@ -304,14 +302,12 @@ describe("processIdle signoff dispatch", () => {
             await processIdle(ctx, team, bobMember, bobSid)
         })
 
-        // The decider dispatch should have agent="oct-oracle" (from alice's state)
         const deciderDispatch = captured.find(c => c.id === aliceSid)
         expect(deciderDispatch).toBeDefined()
-        expect(deciderDispatch!.agent).toBe("oct-oracle")
         expect(deciderDispatch!.directory).toBe("/app")
     })
 
-    test("peer-quorum signoff uses dispatchToMember with agent and directory for all reviewers", async () => {
+    test("peer-quorum signoff uses dispatchToMember with the member directory for all reviewers", async () => {
         const root = tmpRoot("sig-pq")
         const leadSid = "ses_sigpq_m"
         const aliceSid = "ses_sigpq_a"
@@ -323,11 +319,10 @@ describe("processIdle signoff dispatch", () => {
         const bob = makeMember("bob", bobSid)
         bob.agent = "oct-explore"
 
-        const captured: Array<{ id: string; agent: unknown; directory: unknown }> = []
+        const captured: Array<{ id: string; directory: unknown }> = []
         const promptAsync = mock(async (req: any) => {
             captured.push({
                 id: req.path.id,
-                agent: req.body?.agent,
                 directory: req.query?.directory,
             })
         })
@@ -358,10 +353,8 @@ describe("processIdle signoff dispatch", () => {
         const aliceDispatch = captured.find(c => c.id === aliceSid)
         const bobDispatch = captured.find(c => c.id === bobSid)
         expect(aliceDispatch).toBeDefined()
-        expect(aliceDispatch!.agent).toBe("oct-oracle")
         expect(aliceDispatch!.directory).toBe("/app")
         expect(bobDispatch).toBeDefined()
-        expect(bobDispatch!.agent).toBe("oct-explore")
         expect(bobDispatch!.directory).toBe("/app")
     })
 })
@@ -370,7 +363,7 @@ describe("processIdle delegate re-prompt", () => {
     const tracked: string[] = []
     afterEach(() => { for (const sid of tracked.splice(0)) unindexSession(sid) })
 
-    test("re-prompt uses dispatchToMember with agent and directory", async () => {
+    test("re-prompt uses dispatchToMember with the member directory", async () => {
         const root = tmpRoot("del-re")
         const leadSid = "ses_del_m"
         const aliceSid = "ses_del_a"
@@ -379,11 +372,10 @@ describe("processIdle delegate re-prompt", () => {
         const alice = makeMember("alice", aliceSid)
         alice.agent = "oct-explore"
 
-        const captured: Array<{ id: string; agent: unknown; directory: unknown }> = []
+        const captured: Array<{ id: string; directory: unknown }> = []
         const promptAsync = mock(async (req: any) => {
             captured.push({
                 id: req.path.id,
-                agent: req.body?.agent,
                 directory: req.query?.directory,
             })
         })
@@ -424,7 +416,6 @@ describe("processIdle delegate re-prompt", () => {
         // Should have dispatched the re-prompt
         const dispatch = captured.find(c => c.id === aliceSid)
         expect(dispatch).toBeDefined()
-        expect(dispatch!.agent).toBe("oct-explore")
         expect(dispatch!.directory).toBe("/app")
     })
 })

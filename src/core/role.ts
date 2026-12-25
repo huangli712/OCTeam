@@ -38,7 +38,7 @@
  * promptAsync, which does not consult agent mode -- see dispatch.ts).
  * Permissions are therefore floored by the oct-* definitions in this repo:
  * host configuration can only tighten them further (monotonic merge in the
- * config hook), never loosen them.
+ * agent transform, agents/index.ts), never loosen them.
  */
 
 /** A role's fixed agent and preset instruction text.

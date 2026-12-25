@@ -21,6 +21,7 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { execFile } from "node:child_process"
 import fs from "node:fs/promises"
+import { isAbsolute, join, relative } from "node:path"
 import { promisify } from "node:util"
 import { makeCtx, makeMember, makeState, tmpRoot } from "./helpers.js"
 import { ensureMembersReady } from "../src/orchestration/control/members.js"
@@ -28,6 +29,7 @@ import { waitUntil } from "../src/core/utils.js"
 import { worktreePath } from "../src/state/paths.js"
 import { unindexSession } from "../src/state/resolve.js"
 import type { TeamSpec } from "../src/core/types.js"
+import type { HostPermissionRule } from "../src/core/host.js"
 import {
     initTeamState,
     loadTeamState,
@@ -65,8 +67,29 @@ interface Harness {
     team: Team
     wtPath: string
     branchName: string
-    sessionDirs: string[]
+    /** Permission rules passed to each session.create (one entry per spawn). */
+    sessionRules: Array<HostPermissionRule[] | undefined>
     sessionCreates: number
+}
+
+/**
+ * True when `rules` confines the `edit` action to `worktree` as seen from the
+ * session directory `sessionDirectory`: deny all, then allow the worktree. The
+ * host matches file-tool rules against the path relative to the session
+ * directory, or the absolute path for a worktree outside it.
+ */
+function confinesEditsTo(rules: HostPermissionRule[] | undefined, worktree: string, sessionDirectory: string): boolean {
+    if (!rules) return false
+    const toWorktree = relative(sessionDirectory, worktree)
+    const inside = toWorktree !== "" && !toWorktree.startsWith("..") && !isAbsolute(toWorktree)
+    const scoped = `${inside ? toWorktree : worktree}/*`
+    const denyAll = rules.findIndex(rule => rule.action === "edit" && rule.resource === "*" && rule.effect === "deny")
+    const allowPath = rules.findIndex(
+        rule => rule.action === "edit" && rule.resource === scoped && rule.effect === "allow",
+    )
+    if (denyAll === -1 || allowPath < denyAll) return false
+    // A worktree outside the session directory also needs the external_directory allowance.
+    return inside || rules.some(rule => rule.action === "external_directory" && rule.resource === scoped && rule.effect === "allow")
 }
 
 async function setupHarness(suffix: string): Promise<Harness> {
@@ -93,7 +116,7 @@ async function setupHarness(suffix: string): Promise<Harness> {
         team,
         wtPath: worktreePath(team.directory, "alice"),
         branchName: "team/alpha/alice",
-        sessionDirs: [],
+        sessionRules: [],
         sessionCreates: 0,
     }
 }
@@ -109,10 +132,10 @@ function makeSpawnCtx(
             client: {
                 app: { log: async () => ({}) },
                 session: {
-                    create: async (args: { query?: { directory?: string } }) => {
+                    create: async (args: { body: { permissions?: HostPermissionRule[] } }) => {
                         h.sessionCreates++
                         if (overrides.sessionCreateError) throw overrides.sessionCreateError
-                        h.sessionDirs.push(args.query?.directory ?? "")
+                        h.sessionRules.push(args.body.permissions)
                         return { data: { id: `ses_mock_alice_${h.sessionCreates}` } }
                     },
                     promptAsync: async () => ({}),
@@ -163,9 +186,11 @@ describe("spawn worktree adoption (finding: retry-after-teardown branch collisio
 
         await drive(h, makeSpawnCtx(h))
 
-        // Adopted: session started IN the leftover worktree dir, exactly once.
+        // Adopted: exactly one session, its edits confined to the leftover worktree
+        // (the worktree lives outside the session directory here, so the rules
+        // match its absolute path).
         expect(h.sessionCreates).toBe(1)
-        expect(h.sessionDirs[0]).toBe(h.wtPath)
+        expect(confinesEditsTo(h.sessionRules[0], h.wtPath, h.projectDir)).toBe(true)
         // member.worktreePath unchanged (still the adopted path).
         expect(h.team.members[0].worktreePath).toBe(h.wtPath)
         // Branch still present (not duplicated, not deleted).
@@ -186,9 +211,10 @@ describe("spawn worktree adoption (finding: retry-after-teardown branch collisio
 
         await drive(h, makeSpawnCtx(h))
 
-        // createWorktree re-ran and reassigned the canonical path.
+        // createWorktree re-ran and reassigned the canonical path, and the
+        // session's edits are confined to that canonical worktree.
         expect(h.team.members[0].worktreePath).toBe(h.wtPath)
-        expect(h.sessionDirs[0]).toBe(h.wtPath)
+        expect(confinesEditsTo(h.sessionRules[0], h.wtPath, h.projectDir)).toBe(true)
     }, TEST_TIMEOUT_MS)
 
     test("3. clean member with no worktreePath spawns via createWorktree as before", async () => {
@@ -197,11 +223,48 @@ describe("spawn worktree adoption (finding: retry-after-teardown branch collisio
         await drive(h, makeSpawnCtx(h))
 
         expect(h.team.members[0].worktreePath).toBe(h.wtPath)
-        expect(h.sessionDirs[0]).toBe(h.wtPath)
+        expect(confinesEditsTo(h.sessionRules[0], h.wtPath, h.projectDir)).toBe(true)
         const branches = await execFileP(
             "git", ["branch", "--list", h.branchName], { cwd: h.projectDir },
         )
         expect(branches.stdout.trim()).not.toBe("")
+    }, TEST_TIMEOUT_MS)
+
+    test("5. project-scope worktree below the session directory is matched by its relative path", async () => {
+        const projectDir = tmpRoot("wt-adopt-inproject")
+        await initGitRepo(projectDir)
+        const storageRoot = join(projectDir, ".octeam")
+        const leadSid = "ses_wt_adopt_inproject"
+        await initTeamState(storageRoot, makeState("alpha", leadSid, [makeMember("alice")]), leadSid)
+        await writeTeamSpec(storageRoot, {
+            version: 1,
+            name: "alpha",
+            createdAt: Date.now(),
+            members: [{ name: "alice", role: "coder", prompt: "code", worktree: true }],
+        }, leadSid)
+        const team = await loadTeamState(storageRoot, "alpha", leadSid)
+        const h: Harness = {
+            projectDir,
+            storageRoot,
+            team,
+            wtPath: worktreePath(team.directory, "alice"),
+            branchName: "team/alpha/alice",
+            sessionRules: [],
+            sessionCreates: 0,
+        }
+
+        await drive(h, makeSpawnCtx(h))
+        tracked.push("ses_mock_alice_1")
+
+        const rules = h.sessionRules[0] ?? []
+        expect(rules).toContainEqual({
+            action: "edit",
+            resource: `${relative(projectDir, h.wtPath)}/*`,
+            effect: "allow",
+        })
+        // Inside the session directory the host raises no external_directory request.
+        expect(rules.some(rule => rule.action === "external_directory")).toBe(false)
+        expect(confinesEditsTo(rules, h.wtPath, projectDir)).toBe(true)
     }, TEST_TIMEOUT_MS)
 
     test("4. adopted worktree survives a session.create failure (non-destructive rollback)", async () => {
